@@ -36,6 +36,19 @@ export async function getProfileByUserId(userId: string) {
   return result[0] ?? null;
 }
 
+/**
+ * A user's IANA time zone, for rendering times in emails. Today only mentors
+ * store one (on their availability); returns null for everyone else.
+ */
+export async function getUserTimeZone(userId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ timezone: availability.timezone })
+    .from(availability)
+    .where(eq(availability.userId, userId))
+    .limit(1);
+  return row?.timezone ?? null;
+}
+
 export async function getProfileWithUser(slug: string) {
   const result = await db
     .select({

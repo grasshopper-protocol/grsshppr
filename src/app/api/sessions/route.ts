@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { createSession, getSessionsForUser } from "@/core/booking/queries";
-import { getProfileByUserId } from "@/core/profiles/queries";
+import { getProfileByUserId, getUserTimeZone } from "@/core/profiles/queries";
 import { z } from "zod";
 import { safeJson, rateLimit } from "@/lib/api-utils";
 import { sendEmail } from "@/lib/email";
@@ -108,6 +108,7 @@ export async function POST(request: NextRequest) {
         menteeName: session.user.name,
         startsAt: start.toISOString(),
         endsAt: end.toISOString(),
+        timeZone: await getUserTimeZone(mentorId),
         confirmUrl,
         declineUrl,
         goalTitles,
