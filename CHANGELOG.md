@@ -22,6 +22,8 @@ is cut.
   accepted; implementation tracked in #142 (#144).
 
 ### Changed
+- Session emails show the time in the recipient's time zone when it is known
+  (mentors, from their availability), with a zone label; otherwise in UTC.
 - Public mentor profiles show only the number of mentee goals achieved, never
   goal titles or mentee names ([ADR-0015](decisions/ADR-0015-private-mentee-goals.md),
   #150, closes #148).

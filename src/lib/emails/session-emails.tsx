@@ -10,6 +10,7 @@ import {
   Img,
   Button,
 } from "@react-email/components";
+import { formatEmailDateTime } from "@/lib/email-time";
 
 // Logo is a static brand asset — always load it from the canonical public
 // origin so it resolves in every environment. It is intentionally NOT tied to
@@ -23,18 +24,8 @@ interface SessionEmailProps {
   menteeName: string;
   startsAt: string; // ISO string
   endsAt: string;
-}
-
-function formatDateTime(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  });
+  /** Recipient's IANA time zone; times render in UTC when unknown. */
+  timeZone?: string | null;
 }
 
 function Layout({ children }: { children: React.ReactNode }) {
@@ -71,6 +62,7 @@ export function SessionRequestedEmail({
   mentorName,
   menteeName,
   startsAt,
+  timeZone,
   confirmUrl,
   declineUrl,
   goalTitles,
@@ -85,7 +77,7 @@ export function SessionRequestedEmail({
       <Text>Hi {mentorName},</Text>
       <Text>
         <strong>{menteeName}</strong> has requested a mentoring session on{" "}
-        <strong>{formatDateTime(startsAt)}</strong>.
+        <strong>{formatEmailDateTime(startsAt, timeZone)}</strong>.
       </Text>
       {goalTitles && goalTitles.length > 0 && (
         <Section style={{ margin: "16px 0", padding: "12px 16px", backgroundColor: "#f5f5f5", borderRadius: 8 }}>
@@ -120,6 +112,7 @@ export function SessionConfirmedEmail({
   mentorName,
   menteeName,
   startsAt,
+  timeZone,
   sessionUrl,
   videoUrl,
 }: SessionEmailProps & { sessionUrl: string; videoUrl?: string | null }) {
@@ -129,7 +122,7 @@ export function SessionConfirmedEmail({
       <Text>Hi {menteeName},</Text>
       <Text>
         <strong>{mentorName}</strong> confirmed your session on{" "}
-        <strong>{formatDateTime(startsAt)}</strong>.
+        <strong>{formatEmailDateTime(startsAt, timeZone)}</strong>.
       </Text>
       <Section style={{ margin: "20px 0" }}>
         {videoUrl && (
@@ -151,10 +144,12 @@ export function SessionCancelledEmail({
   recipientName,
   cancelledByName,
   startsAt,
+  timeZone,
 }: {
   recipientName: string;
   cancelledByName: string;
   startsAt: string;
+  timeZone?: string | null;
 }) {
   return (
     <Layout>
@@ -162,7 +157,7 @@ export function SessionCancelledEmail({
       <Text>Hi {recipientName},</Text>
       <Text>
         <strong>{cancelledByName}</strong> cancelled the session scheduled for{" "}
-        <strong>{formatDateTime(startsAt)}</strong>.
+        <strong>{formatEmailDateTime(startsAt, timeZone)}</strong>.
       </Text>
     </Layout>
   );

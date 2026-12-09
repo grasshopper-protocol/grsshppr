@@ -4,6 +4,7 @@ import { sessions, users } from "@/lib/db/schema";
 import { sendEmail } from "@/lib/email";
 import { SessionConfirmedEmail, SessionCancelledEmail } from "@/lib/emails/session-emails";
 import { planTransitionEffects, type TransitionTo } from "@/lib/session-transitions";
+import { getUserTimeZone } from "@/core/profiles/queries";
 import { resolveNotification } from "@/core/notifications/queries";
 import { issueFeedbackPrompts } from "@/core/booking/feedback-prompts";
 
@@ -39,6 +40,7 @@ export async function runTransitionEffects({
           menteeName: mentee.name,
           startsAt: session.startsAt.toISOString(),
           endsAt: session.endsAt.toISOString(),
+          timeZone: await getUserTimeZone(session.menteeId),
           videoUrl: current?.videoUrl,
           sessionUrl: `${process.env.BETTER_AUTH_URL ?? "https://www.grsshppr.org"}/session/${session.id}`,
         }),
@@ -55,6 +57,7 @@ export async function runTransitionEffects({
             recipientName: other.name,
             cancelledByName: cancelledBy?.name ?? "the other participant",
             startsAt: session.startsAt.toISOString(),
+            timeZone: await getUserTimeZone(actorIsMentor ? session.menteeId : session.mentorId),
           }),
         });
       }
