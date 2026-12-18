@@ -1,16 +1,29 @@
 # Next
 
-Agreed direction, not yet started. Major items need an [RFC](../rfc) before
-they move to **Now**.
+Agreed direction, not yet started. Each item gets an open issue before it moves
+to **Now**, and an [RFC](../rfc) if it's a major change. The shape of the first
+item comes from the prototype in Now ([#229](https://github.com/grasshopper-protocol/grsshppr/issues/229)).
 
-- **Session reschedule flow** — cancel shipped in 0.1.0; reschedule is the
-  remaining gap (move a session without losing the thread). See
-  [RFC-0007](../rfc/RFC-0007-session-reschedule.md) (Draft). _Why:_ real
-  mentoring needs to handle life happening.
-- **Mentor visibility & ranking** — gate `/explore` on profile completeness and
-  rank by signals we already collect. _Why:_ oldest-first sorting rewards
-  incumbency and surfaces half-built profiles. See
-  [RFC-0001](../rfc/RFC-0001-mentor-visibility-ranking.md).
+- **Goals and the next session.** A first goal at sign-up, an action item and
+  "book the next one" after each session, and progress both people can see.
+  _Why:_ this is the product. Without it, Grsshppr is a directory with fewer
+  mentors.
+- **Fit before accepting.** Mentors see the mentee's goal, profile and past
+  sessions before saying yes ([#225](https://github.com/grasshopper-protocol/grsshppr/issues/225)). _Why:_ mentors can't judge fit today,
+  and mentors on other platforms report sessions spent working out what the
+  mentee wants.
+- **Mentors control their time.** A weekly limit, plus "pause until" with no
+  penalty. _Why:_ burnout from volume is the most common complaint mentors make
+  about other platforms. It ships before anything that hides inactive mentors.
+- **Mentoring worth showing.** A mentor record (sessions held, goals helped) and
+  a share card sized for Instagram and LinkedIn, so mentors can promote their
+  mentoring in other networks. Mentees' private goals are never shown
+  ([ADR-0015](../../decisions/ADR-0015-private-mentee-goals.md)). _Why:_
+  recognition keeps volunteers, and mentors are our best channel.
+- **Explore shows active mentors first.** Complete profiles only, most recently
+  active first. A small first slice of
+  [RFC-0001](../rfc/RFC-0001-mentor-visibility-ranking.md) ([#31](https://github.com/grasshopper-protocol/grsshppr/issues/31)). _Why:_
+  oldest-first sorting surfaces half-built and dormant profiles.
 
-> Items here are committed in principle. Promotion to **Now** requires an owner,
-> an open issue, and (for major changes) an approved RFC.
+> Promotion to **Now** requires an owner, an open issue, and (for major changes)
+> an approved RFC.

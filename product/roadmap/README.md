@@ -10,6 +10,9 @@ an issue or RFC and states *why now*.
 ## How it works
 
 - Anything in **Now** has an open issue and an owner.
+- Issues carry a matching label (`horizon: now`, `horizon: next` or
+  `horizon: later`), so each horizon can be filtered in GitHub. These files stay
+  the source of truth; the labels only make them easier to browse.
 - Anything that's a major change (new feature/module, schema change, dependency,
   public API, design-system, governance) needs an [RFC](../rfc) before it moves
   from Next → Now.
