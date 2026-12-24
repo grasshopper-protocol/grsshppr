@@ -122,7 +122,7 @@ async function MentorDashboard({
 
       {/* Stats */}
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard icon="sessions" label="Sessions" value={stats.completedSessions} />
+        <StatCard icon="sessions" label="Sessions" value={stats.completedSessions} subtext="held" />
         <StatCard icon="mentees" label="Mentees" value={stats.uniqueMentees} />
         <StatCard
           icon="rating"
@@ -148,8 +148,8 @@ async function MentorDashboard({
       {/* Feedback prompts */}
       {needsFeedback.length > 0 && (
         <section className="mt-6 space-y-2">
-          {needsFeedback.map(({ session: s, partner }) => (
-            <FeedbackPrompt key={s.id} session={s} partner={partner} />
+          {needsFeedback.map(({ session: s, partner, saidHeld }) => (
+            <FeedbackPrompt key={s.id} session={s} partner={partner} saidHeld={saidHeld} />
           ))}
         </section>
       )}
@@ -237,7 +237,7 @@ async function MentorDashboard({
                   value={`${menteeStats.goalsCompleted}/${menteeStats.goalsTotal}`}
                   subtext="completed"
                 />
-                <StatCard icon="sessions" label="Attended" value={menteeStats.sessionsAttended} />
+                <StatCard icon="sessions" label="Attended" value={menteeStats.sessionsAttended} subtext="held" />
                 <StatCard
                   icon="streak"
                   label="Streak"
@@ -369,7 +369,7 @@ async function MenteeDashboard({
           value={`${stats.goalsCompleted}/${stats.goalsTotal}`}
           subtext="completed"
         />
-        <StatCard icon="sessions" label="Sessions" value={stats.sessionsAttended} />
+        <StatCard icon="sessions" label="Sessions" value={stats.sessionsAttended} subtext="held" />
         <StatCard
           icon="streak"
           label="Streak"
@@ -394,8 +394,8 @@ async function MenteeDashboard({
       {/* Feedback prompts */}
       {needsFeedback.length > 0 && (
         <section className="mt-6 space-y-2">
-          {needsFeedback.map(({ session: s, partner }) => (
-            <FeedbackPrompt key={s.id} session={s} partner={partner} />
+          {needsFeedback.map(({ session: s, partner, saidHeld }) => (
+            <FeedbackPrompt key={s.id} session={s} partner={partner} saidHeld={saidHeld} />
           ))}
         </section>
       )}

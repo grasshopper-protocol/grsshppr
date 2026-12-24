@@ -232,7 +232,7 @@ describe("calendar drain", () => {
     await setStatus("confirmed");
     await drainCalendar({ sessionId: "s1" });
     assert.ok((await session()).videoUrl);
-    await updateSessionStatus("s1", "cancelled");
+    await updateSessionStatus("s1", { from: "confirmed", to: "cancelled" });
     assert.equal((await session()).videoUrl, null);
   });
 

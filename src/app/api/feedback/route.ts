@@ -4,8 +4,8 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { safeJson, rateLimit } from "@/lib/api-utils";
 import { db } from "@/lib/db";
-import { sessionFeedback, sessions } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { sessionFeedback, sessionOutcomes, sessions } from "@/lib/db/schema";
+import { and, eq } from "drizzle-orm";
 import { resolveNotification } from "@/core/notifications/queries";
 import { FEEDBACK_PROMPT_TYPE, feedbackState } from "@/lib/feedback-prompts";
 
@@ -49,11 +49,18 @@ export async function POST(request: NextRequest) {
   }
   // Same rule as every feedback surface (ADR-0018)
   const partnerId = existing.mentorId === session.user.id ? existing.menteeId : existing.mentorId;
+  // Someone who said the session didn't happen has nothing to rate (#230)
+  const [answer] = await db
+    .select({ held: sessionOutcomes.held })
+    .from(sessionOutcomes)
+    .where(and(eq(sessionOutcomes.sessionId, sessionId), eq(sessionOutcomes.userId, session.user.id)))
+    .limit(1);
   const state = feedbackState({
     status: existing.status,
     endsAt: existing.endsAt,
     partnerId,
     hasGiven: false,
+    saidNotHeld: answer?.held === false,
     now: new Date(),
   });
   if (state !== "open") {

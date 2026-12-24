@@ -76,6 +76,23 @@ describe("deleteProfile", () => {
     assert.equal((await db.select().from(notifications).where(eq(notifications.id, "prompt-s"))).length, 0);
   });
 
+  it("deletes every partner notification about the leaver's sessions (#230)", async () => {
+    await db.insert(sessions).values(sessionRow("req", "leaver", "stayer", "expired", -24));
+    await db.insert(notifications).values([
+      { id: "confirm-s", userId: "stayer", type: "action_required:confirm", message: "Confirm or decline session with leaver", resourceId: "upcoming", priority: "action" },
+      { id: "expired-s", userId: "stayer", type: "request_expired", message: "Your request to leaver expired before they responded", resourceId: "req" },
+      { id: "unrelated", userId: "stayer", type: "info", message: "Something else", resourceId: "elsewhere" },
+    ]);
+    await deleteProfile("leaver");
+    await settle();
+    const left = await db.select().from(notifications).where(eq(notifications.userId, "stayer"));
+    assert.ok(left.every((n) => !n.message.includes("leaver")), "no notification names the leaver");
+    assert.deepEqual(
+      left.map((n) => n.id).filter((id) => ["prompt-s", "confirm-s", "expired-s", "unrelated"].includes(id)),
+      ["unrelated"]
+    );
+  });
+
   it("deletes the user's own data", async () => {
     await deleteProfile("leaver");
     assert.equal((await db.select().from(profiles).where(eq(profiles.userId, "leaver"))).length, 0);

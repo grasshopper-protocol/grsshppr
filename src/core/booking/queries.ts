@@ -1,6 +1,6 @@
-import { eq, or, and, desc, count, gt, lt, lte, ne, inArray, notInArray, sql } from "drizzle-orm";
+import { eq, or, and, desc, count, gt, lt, lte, ne, inArray, notInArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { sessions, users, sessionFeedback, profiles, availability } from "@/lib/db/schema";
+import { sessions, users, sessionFeedback, sessionOutcomes, profiles, availability } from "@/lib/db/schema";
 import { DELETED_USER } from "@/lib/account-deletion";
 import { FEEDBACK_WINDOW_MS } from "@/lib/feedback-prompts";
 import { SLOT_HOLDING_STATUSES, isOfferedSlot } from "@/lib/booking-dates";
@@ -139,11 +139,47 @@ export async function getActiveSessionBetween(menteeId: string, mentorId: string
   return result[0] ?? null;
 }
 
-export async function getCompletedSessionCount(userId: string) {
+/**
+ * A completed session that happened: someone said Yes or rated it, and nobody
+ * said No. heldState() in src/lib/session-outcomes.ts is the same rule (#230,
+ * ADR-0025). Sessions nobody answered for are not counted.
+ */
+export function isHeldSession(): SQL {
+  return sql`(${sessions.status} = 'completed'
+    and not exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.held} = false)
+    and (exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.held} = true)
+      or exists (select 1 from ${sessionFeedback} where ${sessionFeedback.sessionId} = ${sessions.id})))`;
+}
+
+/**
+ * One person's own view of "held" (#230): a completed session that person said
+ * Yes to or rated, and didn't say No to. The other person's answer is ignored,
+ * so nobody can read their partner's private answer off a count they can see.
+ * publicHeld() in src/lib/session-outcomes.ts is this rule for the mentor.
+ */
+function isHeldBy(person: typeof sessions.mentorId | typeof sessions.menteeId): SQL {
+  return sql`(${sessions.status} = 'completed'
+    and not exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.userId} = ${person} and ${sessionOutcomes.held} = false)
+    and (exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.userId} = ${person} and ${sessionOutcomes.held} = true)
+      or exists (select 1 from ${sessionFeedback} where ${sessionFeedback.sessionId} = ${sessions.id} and ${sessionFeedback.userId} = ${person})))`;
+}
+
+/** The mentor's public count and their own dashboard: the mentor's answers only. */
+export function isPublicHeldSession(): SQL {
+  return isHeldBy(sessions.mentorId);
+}
+
+/** The mentee's own dashboard count: the mentee's answers only. */
+export function isHeldByMentee(): SQL {
+  return isHeldBy(sessions.menteeId);
+}
+
+/** "N sessions held" on a mentor's public profile: the mentor's own answers only (#230). */
+export async function getPublicHeldSessionCount(mentorId: string) {
   const [row] = await db
     .select({ count: count() })
     .from(sessions)
-    .where(and(eq(sessions.mentorId, userId), eq(sessions.status, "completed")));
+    .where(and(eq(sessions.mentorId, mentorId), isPublicHeldSession()));
   return row?.count ?? 0;
 }
 
@@ -152,12 +188,22 @@ export async function getCompletedSessionCount(userId: string) {
 export async function getSessionsNeedingFeedback(userId: string) {
   const cutoff = new Date(Date.now() - FEEDBACK_WINDOW_MS);
 
-  // Get sessions user already reviewed
-  const reviewed = await db
-    .select({ sessionId: sessionFeedback.sessionId })
-    .from(sessionFeedback)
-    .where(eq(sessionFeedback.userId, userId));
-  const reviewedIds = reviewed.map((r) => r.sessionId);
+  // Sessions the user already rated, or said didn't happen (#230)
+  const [reviewed, answers] = await Promise.all([
+    db
+      .select({ sessionId: sessionFeedback.sessionId })
+      .from(sessionFeedback)
+      .where(eq(sessionFeedback.userId, userId)),
+    db
+      .select({ sessionId: sessionOutcomes.sessionId, held: sessionOutcomes.held })
+      .from(sessionOutcomes)
+      .where(eq(sessionOutcomes.userId, userId)),
+  ]);
+  const reviewedIds = [
+    ...reviewed.map((r) => r.sessionId),
+    ...answers.filter((a) => !a.held).map((a) => a.sessionId),
+  ];
+  const saidHeld = new Set(answers.filter((a) => a.held).map((a) => a.sessionId));
 
   const completed = await db
     .select()
@@ -183,25 +229,35 @@ export async function getSessionsNeedingFeedback(userId: string) {
         .select({ id: users.id, name: users.name, image: users.image })
         .from(users)
         .where(eq(users.id, partnerId));
-      return { session: s, partner };
+      return { session: s, partner, saidHeld: saidHeld.has(s.id) };
     })
   );
   return enriched;
 }
 
-// Pass a transaction to change the status atomically with other writes
-// (e.g. queueing calendar sync, RFC-0012 §5).
+type SessionStatus = (typeof sessions.$inferSelect)["status"];
+
+/**
+ * Move a session from one status to another. The update only applies while
+ * the session is still in `from`, so a change that raced another one (a
+ * confirm against the expiry job, two tabs, two clicks) loses cleanly instead
+ * of overwriting it: the caller gets undefined back and should tell the user
+ * the request already changed (#230).
+ *
+ * Pass a transaction to change the status atomically with other writes
+ * (e.g. queueing calendar sync, RFC-0012 §5).
+ */
 export async function updateSessionStatus(
   id: string,
-  status: "confirmed" | "completed" | "cancelled",
+  { from, to }: { from: SessionStatus; to: "confirmed" | "completed" | "cancelled" },
   cancelReason?: string,
   executor: Pick<typeof db, "update"> = db
 ) {
   const [updated] = await executor
     .update(sessions)
     // A cancelled session's video call is over: drop the link (RFC-0012 §5).
-    .set({ status, ...(status === "cancelled" ? { videoUrl: null, ...(cancelReason ? { cancelReason } : {}) } : {}) })
-    .where(eq(sessions.id, id))
+    .set({ status: to, ...(to === "cancelled" ? { videoUrl: null, ...(cancelReason ? { cancelReason } : {}) } : {}) })
+    .where(and(eq(sessions.id, id), eq(sessions.status, from)))
     .returning();
   return updated;
 }
@@ -223,9 +279,11 @@ export async function getMentorsForMentee(menteeId: string) {
 }
 
 /**
- * When the mentee last met each mentor: the end of their latest completed or
- * confirmed session that has already ended. An upcoming session isn't a "last
- * session" (#213: it showed as "-2d ago").
+ * When the mentee last met each mentor: the end of their latest session that
+ * has ended (#213: an upcoming one showed as "-2d ago") and that the mentee
+ * didn't say didn't happen (#230). Unanswered sessions still count, so the
+ * label isn't empty for most pairs; the mentor's answer is ignored, so it
+ * can't leak to the mentee.
  */
 export async function getLastSessionByMentor(menteeId: string, now = new Date()) {
   const rows = await db
@@ -238,6 +296,7 @@ export async function getLastSessionByMentor(menteeId: string, now = new Date())
       and(
         eq(sessions.menteeId, menteeId),
         or(eq(sessions.status, "completed"), eq(sessions.status, "confirmed")),
+        sql`not exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.userId} = ${sessions.menteeId} and ${sessionOutcomes.held} = false)`,
         lte(sessions.endsAt, now)
       )
     )
@@ -248,6 +307,16 @@ export async function getLastSessionByMentor(menteeId: string, now = new Date())
     map[r.mentorId] = r.endsAt.toISOString();
   }
   return map;
+}
+
+/** A participant's answer to "Did it happen?" (#230), or null if they haven't answered. */
+export async function getMyOutcome(sessionId: string, userId: string) {
+  const [row] = await db
+    .select({ held: sessionOutcomes.held })
+    .from(sessionOutcomes)
+    .where(and(eq(sessionOutcomes.sessionId, sessionId), eq(sessionOutcomes.userId, userId)))
+    .limit(1);
+  return row?.held ?? null;
 }
 
 /** The rating a participant gave a session, or null if they haven't. */

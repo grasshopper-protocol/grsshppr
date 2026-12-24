@@ -4,17 +4,23 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Star } from "@phosphor-icons/react";
 import type { Session } from "@/types";
+import { Button } from "@/components/ui/button";
 
 const RATINGS = [1, 2, 3, 4, 5];
 
 export function FeedbackPrompt({
   session,
   partner,
+  saidHeld = false,
 }: {
-  session: Session;
-  partner: { name: string; image: string | null };
+  session: Session & { mentorId: string };
+  partner: { id: string; name: string; image: string | null };
+  /** They already answered "Yes, it happened": go straight to the rating (#230). */
+  saidHeld?: boolean;
 }) {
   const router = useRouter();
+  // First "Did it happen?" (#230), then the rating for sessions that did.
+  const [step, setStep] = useState<"ask" | "rate" | "not_held">(saidHeld ? "rate" : "ask");
   const [rating, setRating] = useState(0);
   const [hovered, setHovered] = useState(0);
   const [comment, setComment] = useState("");
@@ -25,13 +31,51 @@ export function FeedbackPrompt({
   const [error, setError] = useState<string | null>(null);
   const starRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const thanksRef = useRef<HTMLParagraphElement>(null);
+  const rateRef = useRef<HTMLParagraphElement>(null);
+  // Set when they answer Yes here (not when they arrive already having said Yes),
+  // so focus follows them to the rating question instead of being lost.
+  const [answeredYes, setAnsweredYes] = useState(false);
 
   // Move keyboard focus to the confirmation so it's announced and not lost.
   useEffect(() => {
-    if (sent) thanksRef.current?.focus();
-  }, [sent]);
+    if (sent || step === "not_held") thanksRef.current?.focus();
+  }, [sent, step]);
+
+  // After "Yes, it happened", the buttons that had focus are gone: move it to
+  // the rating question (#230).
+  useEffect(() => {
+    if (answeredYes && step === "rate") rateRef.current?.focus();
+  }, [answeredYes, step]);
 
   if (dismissed) return null;
+
+  async function answer(held: boolean) {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/sessions/${session.id}/outcome`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ held }),
+      });
+      // 409: answered already (e.g. another tab); the page refresh shows what was recorded.
+      if (res.status === 409) {
+        router.refresh();
+      } else if (res.ok) {
+        setAnsweredYes(held);
+        setStep(held ? "rate" : "not_held");
+      } else if (res.status < 500) {
+        const body = await res.json().catch(() => null);
+        setError(typeof body?.error === "string" ? body.error : "Couldn't save your answer.");
+      } else {
+        setError("Couldn't save your answer. Please try again.");
+      }
+    } catch {
+      setError("Couldn't save your answer. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function submit() {
     if (rating === 0) return;
@@ -86,6 +130,59 @@ export function FeedbackPrompt({
   const shown = hovered || rating;
   const questionId = `feedback-q-${session.id}`;
 
+  if (step === "not_held") {
+    return (
+      <div className="rounded-lg border border-border p-4">
+        <p ref={thanksRef} tabIndex={-1} role="status" className="text-sm font-medium outline-none">
+          Thanks for letting us know. We&apos;ve noted that this session didn&apos;t happen.
+        </p>
+        <button
+          onClick={() => {
+            setDismissed(true);
+            router.refresh();
+          }}
+          className="mt-2 text-sm text-muted-foreground hover:text-foreground"
+        >
+          Close
+        </button>
+      </div>
+    );
+  }
+
+  if (step === "ask") {
+    const askId = `outcome-q-${session.id}`;
+    // The partner is the mentor when the viewer is the mentee.
+    const viewerIsMentee = partner.id === session.mentorId;
+    return (
+      <div className="rounded-lg border border-border p-4">
+        <p id={askId} className="text-sm font-medium">
+          Did your session with {partner.name} on {dateStr} happen?
+        </p>
+        {viewerIsMentee && (
+          <p className="mt-1 text-sm text-muted-foreground">
+            Only Grsshppr sees your answer. It doesn&apos;t change anything on {partner.name}&apos;s profile.
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <div role="group" aria-labelledby={askId} className="mt-3 flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => answer(true)} disabled={loading}>
+            Yes, it happened
+          </Button>
+          <Button variant="outline" onClick={() => answer(false)} disabled={loading}>
+            No, it didn&apos;t
+          </Button>
+          <Button variant="ghost" onClick={() => setDismissed(true)}>
+            Not now
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (sent) {
     return (
       <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
@@ -109,7 +206,7 @@ export function FeedbackPrompt({
 
   return (
     <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
-      <p id={questionId} className="text-sm font-medium">
+      <p id={questionId} ref={rateRef} tabIndex={-1} className="text-sm font-medium outline-none">
         How was your session with {partner.name} on {dateStr}?
       </p>
       <div

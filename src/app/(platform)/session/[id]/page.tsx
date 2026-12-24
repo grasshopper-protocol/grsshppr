@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { getSessionWithUsers, getMyFeedbackRating } from "@/core/booking/queries";
+import { getSessionWithUsers, getMyFeedbackRating, getMyOutcome } from "@/core/booking/queries";
 import { getProfileByUserId } from "@/core/profiles/queries";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -57,12 +57,16 @@ export default async function SessionPage({
     shouldOfferCalendarConnect(authSession.user),
   ]);
 
-  const myRating = session.status === "completed" ? await getMyFeedbackRating(session.id, userId) : null;
+  const [myRating, myOutcome] =
+    session.status === "completed"
+      ? await Promise.all([getMyFeedbackRating(session.id, userId), getMyOutcome(session.id, userId)])
+      : [null, null];
   const feedback = feedbackState({
     status: session.status,
     endsAt: end,
     partnerId: partner.id,
     hasGiven: myRating !== null,
+    saidNotHeld: myOutcome === false,
     now,
   });
 
@@ -132,12 +136,29 @@ export default async function SessionPage({
       {/* Where the feedback email and bell prompt land (ADR-0018) */}
       {feedback === "open" && (
         <div className="mt-6">
-          <FeedbackPrompt session={session} partner={partner} />
+          <FeedbackPrompt session={session} partner={partner} saidHeld={myOutcome === true} />
         </div>
       )}
       {feedback === "given" && (
         <p className="mt-6 text-sm text-muted-foreground">
           You rated this session {myRating} out of 5. Thanks for your feedback.
+        </p>
+      )}
+      {feedback === "not_held" && (
+        <p className="mt-6 text-sm text-muted-foreground">You told us this session didn&apos;t happen.</p>
+      )}
+      {session.status === "expired" && (
+        <p className="mt-6 text-sm text-muted-foreground">
+          {isMentor
+            ? "This request expired before you responded."
+            : (
+              <>
+                This request expired before {partner.name} responded.{" "}
+                <Link href="/explore" className="underline underline-offset-2 hover:text-foreground">
+                  Find another mentor
+                </Link>
+              </>
+            )}
         </p>
       )}
       {feedback === "closed" && (
