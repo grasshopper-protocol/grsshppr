@@ -28,6 +28,8 @@ Set in the December 2026 roadmap review ([#228](https://github.com/grasshopper-p
   cancels [#209](https://github.com/grasshopper-protocol/grsshppr/issues/209), a negative "last session" date [#213](https://github.com/grasshopper-protocol/grsshppr/issues/213), starting without a
   proper auth secret [#190](https://github.com/grasshopper-protocol/grsshppr/issues/190), and two calendar drains working one row
   [#194](https://github.com/grasshopper-protocol/grsshppr/issues/194). Owner: natos. _Why now:_ each one breaks trust in the loop.
+- **Lint runs again.** TypeScript is held at 6.0.x until `typescript-eslint`
+  supports TypeScript 7 [#202](https://github.com/grasshopper-protocol/grsshppr/issues/202).
 
 ## Count what really happened
 - **After a session, ask whether it happened. Expire requests nobody answered,

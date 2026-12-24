@@ -55,6 +55,6 @@
     "shadcn": "^4.24.1",
     "tailwindcss": "^4",
     "tsx": "4.23.7",
-    "typescript": "^7"
+    "typescript": "~6.0.3"
   }
 }
