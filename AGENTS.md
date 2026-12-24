@@ -17,7 +17,8 @@ happens*.
 1. **Open by default.** Publish the reasoning, not just the result. If there is
    no concrete reason to keep something private, it is public.
 2. **Document before building.** Non-trivial change starts as a written
-   proposal ([RFC](product/rfc/README.md)), not as a pull request.
+   proposal, not as a pull request: a design note on the issue for features,
+   an [RFC](product/rfc/README.md) for the riskier changes listed in §2.
 3. **Decisions must be traceable.** Every decision links idea → discussion →
    decision ([ADR](decisions/README.md)) → implementation (PR) → release. No
    orphan changes.
@@ -32,12 +33,19 @@ happens*.
 
 When acting on this repository, an agent MUST:
 
-- **Write an RFC before any major change.** "Major" = new feature/module,
-  schema or data-model change, new dependency, public API change, design-system
-  change, governance change, or reversing a prior ADR. Exception: a small,
-  additive schema change that meets [RFC-0013](product/rfc/RFC-0013-light-track-schema-changes.md)'s
-  eligibility rules takes the **light track** — issue + ADR + generated
+- **Pick the track by risk** ([RFC-0016](product/rfc/RFC-0016-lighter-process.md),
+  [ADR-0024](decisions/ADR-0024-lighter-process.md)). A **feature** (new
+  user-facing feature or module, design-system change, dev-only dependency)
+  needs an issue with a short **design note** (problem, proposal, touches,
+  alternatives, done when). **Write an RFC** for: a new kind of personal data or
+  a Privacy Policy change; safety, security, auth or permissions; schema changes
+  outside the light track; a new runtime dependency; breaking public API
+  changes; governance; reversing an accepted ADR. A small, additive schema
+  change that meets [RFC-0013](product/rfc/RFC-0013-light-track-schema-changes.md)'s
+  eligibility rules takes the **light track**: issue + ADR + generated
   migration in one PR, 48h lazy consensus ([ADR-0019](decisions/ADR-0019-light-track-schema-changes.md)).
+  When unsure which track applies, don't pick the lighter one: ask the
+  maintainer on the issue.
 - **Link every change to an issue or spec.** A PR with no linked issue/RFC is
   incomplete.
 - **Record decisions as ADRs.** When a choice is made between alternatives,
@@ -152,12 +160,15 @@ When acting on this repository, an agent MUST:
 | Change | RFC? |
 |--------|------|
 | Typo, copy, in-place refactor, bug fix | No → Issue + PR |
-| New feature or module | **Yes** |
+| New feature or module | No → Issue with a design note + PR ([RFC-0016](product/rfc/RFC-0016-lighter-process.md)) |
 | Schema change — additive, meets [RFC-0013](product/rfc/RFC-0013-light-track-schema-changes.md) (new table, nullable column, index, constraint the data already meets, enum value) | No → Issue + ADR + migration (light track, 48h) |
 | Schema / data-model change — anything else (drop, rename, retype, `NOT NULL`, data rewrite, auth tables, new kind of personal data) | **Yes** |
-| New dependency | **Yes** |
-| Public API change | **Yes** |
-| Design-system change (tokens, patterns) | **Yes** |
+| New personal data, Privacy Policy change | **Yes** |
+| Safety, security, auth, permissions | **Yes** |
+| New runtime dependency | **Yes** |
+| New dev-only dependency | No → Issue with one line on why nothing present works |
+| Breaking public API change | **Yes** |
+| Design-system change (tokens, patterns) | No → Issue with a design note + PR |
 | Governance change | **Yes** |
 | Reversing a prior ADR | **Yes** (supersede it) |
 

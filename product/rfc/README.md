@@ -7,14 +7,18 @@ Major changes start here, as a written proposal, **before** a pull request.
 | Change | RFC? |
 |--------|------|
 | Typo, copy, in-place refactor, bug fix | No → issue + PR |
-| New feature or module | **Yes** |
-| Schema / data-model change | **Yes** |
-| New dependency | **Yes** |
-| Public API change | **Yes** |
-| Design-system change (tokens, patterns) | **Yes** |
+| New feature or module | No → issue with a design note + PR |
+| Design-system change (tokens, patterns) | No → issue with a design note + PR |
+| Schema change on the light track ([RFC-0013](RFC-0013-light-track-schema-changes.md)) | No → issue + ADR + migration |
+| Schema / data-model change outside the light track | **Yes** |
+| New personal data, Privacy Policy change | **Yes** |
+| Safety, security, auth, permissions | **Yes** |
+| New runtime dependency | **Yes** |
+| Breaking public API change | **Yes** |
 | Governance change | **Yes** |
 | Reversing a prior ADR | **Yes** (supersede it) |
 
+See [RFC-0016](RFC-0016-lighter-process.md) for the tracks and the design note.
 When in doubt, write the RFC. It's cheaper than unwinding a shipped decision.
 
 ## Process
@@ -51,3 +55,4 @@ All RFCs, open and closed.
 | [RFC-0013](RFC-0013-light-track-schema-changes.md) | A light track for small, additive schema changes | Accepted | [#162](https://github.com/grasshopper-protocol/grsshppr/issues/162) | [ADR-0019](../../decisions/ADR-0019-light-track-schema-changes.md) |
 | [RFC-0014](RFC-0014-postgres-integration-tests.md) | Postgres-backed integration tests in CI | Accepted | [#163](https://github.com/grasshopper-protocol/grsshppr/issues/163) | [ADR-0021](../../decisions/ADR-0021-postgres-integration-tests.md) |
 | [RFC-0015](RFC-0015-branch-protection-for-everyone.md) | Branch protection that applies to everyone | Accepted | [#204](https://github.com/grasshopper-protocol/grsshppr/issues/204) | [ADR-0023](../../decisions/ADR-0023-branch-protection-for-everyone.md) |
+| [RFC-0016](RFC-0016-lighter-process.md) | Lighter process: community-informed, founder-led | Discussion | [#232](https://github.com/grasshopper-protocol/grsshppr/issues/232) | [ADR-0024](../../decisions/ADR-0024-lighter-process.md) (Proposed) |
