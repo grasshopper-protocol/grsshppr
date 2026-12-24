@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD COLUMN "video_url" text;

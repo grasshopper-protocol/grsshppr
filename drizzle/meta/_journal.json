@@ -43,6 +43,13 @@
       "when": 1798100193000,
       "tag": "0005_session_outcomes",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798121175408,
+      "tag": "0006_profile_video_url",
+      "breakpoints": true
     }
   ]
 }

@@ -53,6 +53,9 @@ export const profiles = pgTable("profiles", {
   links: text("links").array(),
   experienceYears: integer("experience_years"),
   available: boolean("available").notNull().default(false),
+  // A mentor's own meeting room (Zoom, Teams, Jitsi…). Private: only shown to
+  // the mentee of a confirmed session, never on the public profile (ADR-0026).
+  videoUrl: text("video_url"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
