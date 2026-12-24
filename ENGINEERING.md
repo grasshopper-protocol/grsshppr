@@ -48,7 +48,9 @@ User (mentor | mentee | both)
 
 Session
   → belongs to Mentor + Mentee
-  → has time_slot, status (requested | confirmed | completed | cancelled)
+  → has time_slot, status (requested | confirmed | completed | cancelled | expired)
+  → has Outcomes[] (each participant's "Did it happen?" answer; held = someone
+    said yes or rated it, and nobody said no — ADR-0025)
   → has Notes (optional, module)
   → links to Goal (optional, module)
 

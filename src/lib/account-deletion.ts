@@ -25,7 +25,7 @@ export interface SessionRef {
   id: string;
   mentorId: string;
   menteeId: string;
-  status: "requested" | "confirmed" | "completed" | "cancelled";
+  status: "requested" | "confirmed" | "completed" | "cancelled" | "expired";
   startsAt: Date;
 }
 
