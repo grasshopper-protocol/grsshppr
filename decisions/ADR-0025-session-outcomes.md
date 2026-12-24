@@ -40,9 +40,8 @@ Yes or rated it, and nobody answered No.
 - No answer at all is **unknown**, and is not counted.
 - The same rule exists in `heldState()` (`src/lib/session-outcomes.ts`) and as
   SQL in `isHeldSession()` (`src/core/booking/queries.ts`).
-- This rule drives private metrics only: the dashboard, the baseline and the
-  "last session" label. The **public** count uses the mentor's own answer
-  (see Counts).
+- This rule drives private metrics only: the baseline. Every count a person
+  can see uses their own answers (see Counts).
 
 **Asking:**
 - "Did it happen?" is the first step of the existing feedback prompt, on the
@@ -69,7 +68,10 @@ Yes or rated it, and nobody answered No.
 - The public mentor profile ("N sessions held") counts a completed session
   when the **mentor** answered Yes or rated it, and the mentor didn't answer
   No (`publicHeld()`). The mentee's answer never changes it.
-- The dashboard's session stats use the held rule above.
+- Each person's dashboard counts sessions by **their own** answers: the
+  mentor's by `publicHeld()`, the mentee's by the same rule for the mentee.
+  So nobody can work out their partner's answer from a count they see.
+- The "last session" label skips only sessions the mentee said didn't happen.
 
 **Baseline:** `pnpm metrics:baseline` prints aggregate counts only. When fewer
 than 3 mentors are involved, it suppresses the counts that could identify one
