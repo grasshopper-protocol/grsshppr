@@ -17,6 +17,7 @@ const { expireRequests } = await import("../src/core/booking/request-expiry.ts")
 const { getPublicHeldSessionCount, updateSessionStatus } = await import("../src/core/booking/queries.ts");
 const { issueFeedbackPrompts } = await import("../src/core/booking/feedback-prompts.ts");
 const { getBaseline } = await import("../src/core/metrics/baseline.ts");
+const { getMentorStats, getMenteeStats } = await import("../src/core/dashboard/queries.ts");
 const { DELETED_USER } = await import("../src/lib/account-deletion.ts");
 
 const DAY = 86_400_000;
@@ -191,6 +192,28 @@ describe("session_outcomes", () => {
     await db.insert(sessionOutcomes).values({ id: "o1", sessionId: "s1", userId: "mentee", held: true });
     await db.delete(sessions).where(eq(sessions.id, "s1"));
     assert.equal((await db.select().from(sessionOutcomes)).length, 0);
+  });
+});
+
+describe("dashboard held counts (#230)", () => {
+  it("each person's count uses only their own answers", async () => {
+    await db.insert(sessions).values([
+      sessionRow("both-yes", "mentor", "mentee", "completed", 30),
+      sessionRow("mentor-yes-mentee-no", "mentor", "mentee", "completed", 30),
+      sessionRow("mentee-yes-mentor-no", "mentor", "mentee", "completed", 30),
+    ]);
+    await db.insert(sessionOutcomes).values([
+      { id: "o1", sessionId: "both-yes", userId: "mentor", held: true },
+      { id: "o2", sessionId: "both-yes", userId: "mentee", held: true },
+      { id: "o3", sessionId: "mentor-yes-mentee-no", userId: "mentor", held: true },
+      { id: "o4", sessionId: "mentor-yes-mentee-no", userId: "mentee", held: false },
+      { id: "o5", sessionId: "mentee-yes-mentor-no", userId: "mentor", held: false },
+      { id: "o6", sessionId: "mentee-yes-mentor-no", userId: "mentee", held: true },
+    ]);
+    // The mentor sees their two Yeses; the mentee's No doesn't show.
+    assert.equal((await getMentorStats("mentor")).completedSessions, 2);
+    // The mentee sees their two Yeses; the mentor's No doesn't show.
+    assert.equal((await getMenteeStats("mentee")).sessionsAttended, 2);
   });
 });
 

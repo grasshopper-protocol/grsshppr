@@ -112,18 +112,30 @@ describe("getLastSessionByMentor (#213)", () => {
     assert.deepEqual(await getLastSessionByMentor("a"), { mentor: recent.endsAt.toISOString() });
   });
 
-  it("skips a session someone said didn't happen, and one nobody answered for (#230)", async () => {
-    await add("held", "completed", -24 * 10);
-    await add("no-show", "completed", -24 * 3);
-    await add("silent", "completed", -24 * 2);
-    await add("just-ended", "confirmed", -2);
+  it("skips a session the mentee said didn't happen, but keeps unanswered ones (#230)", async () => {
+    await add("older", "completed", -24 * 10);
+    await add("silent", "completed", -24 * 3);
+    await add("no-show", "completed", -24 * 2);
     await db.insert(sessionOutcomes).values([
-      { id: "o1", sessionId: "held", userId: "mentor", held: true },
-      { id: "o2", sessionId: "no-show", userId: "mentor", held: true },
-      { id: "o3", sessionId: "no-show", userId: "a", held: false },
+      { id: "o1", sessionId: "no-show", userId: "mentor", held: true },
+      { id: "o2", sessionId: "no-show", userId: "a", held: false },
     ]);
-    const [held] = await db.select().from(sessions).where(eq(sessions.id, "held"));
-    assert.deepEqual(await getLastSessionByMentor("a"), { mentor: held.endsAt.toISOString() });
+    const [silent] = await db.select().from(sessions).where(eq(sessions.id, "silent"));
+    assert.deepEqual(await getLastSessionByMentor("a"), { mentor: silent.endsAt.toISOString() });
+  });
+
+  it("ignores the mentor's answer, so it can't leak to the mentee (#230)", async () => {
+    await add("older", "completed", -24 * 10);
+    await add("mentor-said-no", "completed", -24 * 2);
+    await db.insert(sessionOutcomes).values({ id: "o1", sessionId: "mentor-said-no", userId: "mentor", held: false });
+    const [latest] = await db.select().from(sessions).where(eq(sessions.id, "mentor-said-no"));
+    assert.deepEqual(await getLastSessionByMentor("a"), { mentor: latest.endsAt.toISOString() });
+  });
+
+  it("counts a confirmed session that has just ended", async () => {
+    await add("just-ended", "confirmed", -2);
+    const [s] = await db.select().from(sessions).where(eq(sessions.id, "just-ended"));
+    assert.deepEqual(await getLastSessionByMentor("a"), { mentor: s.endsAt.toISOString() });
   });
 
   it("skips cancelled and requested sessions", async () => {

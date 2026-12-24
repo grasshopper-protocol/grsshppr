@@ -152,16 +152,26 @@ export function isHeldSession(): SQL {
 }
 
 /**
- * The public count's rule (#230): a completed session the MENTOR said Yes to or
- * rated, and didn't say No to. The mentee's answers are ignored, so their
- * private "No" never moves the mentor's public number. publicHeld() in
- * src/lib/session-outcomes.ts is the same rule.
+ * One person's own view of "held" (#230): a completed session that person said
+ * Yes to or rated, and didn't say No to. The other person's answer is ignored,
+ * so nobody can read their partner's private answer off a count they can see.
+ * publicHeld() in src/lib/session-outcomes.ts is this rule for the mentor.
  */
-export function isPublicHeldSession(): SQL {
+function isHeldBy(person: typeof sessions.mentorId | typeof sessions.menteeId): SQL {
   return sql`(${sessions.status} = 'completed'
-    and not exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.userId} = ${sessions.mentorId} and ${sessionOutcomes.held} = false)
-    and (exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.userId} = ${sessions.mentorId} and ${sessionOutcomes.held} = true)
-      or exists (select 1 from ${sessionFeedback} where ${sessionFeedback.sessionId} = ${sessions.id} and ${sessionFeedback.userId} = ${sessions.mentorId})))`;
+    and not exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.userId} = ${person} and ${sessionOutcomes.held} = false)
+    and (exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.userId} = ${person} and ${sessionOutcomes.held} = true)
+      or exists (select 1 from ${sessionFeedback} where ${sessionFeedback.sessionId} = ${sessions.id} and ${sessionFeedback.userId} = ${person})))`;
+}
+
+/** The mentor's public count and their own dashboard: the mentor's answers only. */
+export function isPublicHeldSession(): SQL {
+  return isHeldBy(sessions.mentorId);
+}
+
+/** The mentee's own dashboard count: the mentee's answers only. */
+export function isHeldByMentee(): SQL {
+  return isHeldBy(sessions.menteeId);
 }
 
 /** "N sessions held" on a mentor's public profile: the mentor's own answers only (#230). */
@@ -269,10 +279,11 @@ export async function getMentorsForMentee(menteeId: string) {
 }
 
 /**
- * When the mentee last met each mentor: the end of their latest held session
- * (isHeldSession(), #230). An upcoming session isn't a "last session" (#213:
- * it showed as "-2d ago"), and neither is one someone said didn't happen or
- * one nobody has answered for yet.
+ * When the mentee last met each mentor: the end of their latest session that
+ * has ended (#213: an upcoming one showed as "-2d ago") and that the mentee
+ * didn't say didn't happen (#230). Unanswered sessions still count, so the
+ * label isn't empty for most pairs; the mentor's answer is ignored, so it
+ * can't leak to the mentee.
  */
 export async function getLastSessionByMentor(menteeId: string, now = new Date()) {
   const rows = await db
@@ -284,7 +295,8 @@ export async function getLastSessionByMentor(menteeId: string, now = new Date())
     .where(
       and(
         eq(sessions.menteeId, menteeId),
-        isHeldSession(),
+        or(eq(sessions.status, "completed"), eq(sessions.status, "confirmed")),
+        sql`not exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.userId} = ${sessions.menteeId} and ${sessionOutcomes.held} = false)`,
         lte(sessions.endsAt, now)
       )
     )

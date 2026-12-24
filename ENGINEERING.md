@@ -50,9 +50,12 @@ Session
   → belongs to Mentor + Mentee
   → has time_slot, status (requested | confirmed | completed | cancelled | expired)
   → has Outcomes[] (each participant's "Did it happen?" answer; held = someone
-    said yes or rated it, and nobody said no — ADR-0025. The mentor's PUBLIC
-    "N sessions held" counts only the mentor's own yes/rating, never the
-    mentee's answers: publicHeld() / isPublicHeldSession())
+    said yes or rated it, and nobody said no — ADR-0025; used only for
+    private metrics. Any count a person can SEE uses their own answers only,
+    so nobody can read their partner's answer off it: the mentor's public
+    "N sessions held" and own dashboard use publicHeld() /
+    isPublicHeldSession(); the mentee's dashboard uses isHeldByMentee(); the
+    "last session" label skips only sessions the mentee said didn't happen)
   → has Notes (optional, module)
   → links to Goal (optional, module)
 
