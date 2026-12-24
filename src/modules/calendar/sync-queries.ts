@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt, lte, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { calendarConnections, calendarEventLinks, calendarOutbox } from "@/lib/db/schema";
 import { CALENDAR_RECONNECT } from "@/lib/notifications";
@@ -13,6 +13,8 @@ type Executor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
  * isn't lost. Call inside the same transaction as the status
  * change, so a confirmation can't commit without its sync being recorded.
  * Re-queuing an existing pair resets it to "due now" — one row per pair, ever.
+ * It never touches `locked_until`: a row being synced stays locked, and its
+ * holder sees the re-queue when it finishes (ADR-0022, #194).
  * `exceptConnectionId` leaves one connection out (the one already in sync).
  */
 export async function enqueueSessionSync(
@@ -41,11 +43,13 @@ export async function enqueueSessionSync(
 }
 
 /**
- * Claim up to `limit` due rows for this worker: rows locked by another worker
- * are skipped (SKIP LOCKED) and claimed rows are leased by pushing
- * `next_attempt_at` forward, so an inline drain and the cron never work the
- * same row. Rows that used up `maxAttempts` are parked and never claimed, and
- * rows of a connection that needs reconnecting wait until it's active again.
+ * Claim up to `limit` due rows for this worker. A row is claimable when it's
+ * due and not locked (`locked_until` null or past); claiming sets
+ * `locked_until` to now + lease. "Due" and "being worked" are separate columns
+ * (ADR-0022), so re-queuing a row mid-sync can't make it claimable by a second
+ * drain: the cron and an inline drain never call Google for the same pair at
+ * once (#194). Rows that used up `maxAttempts` are parked and never claimed,
+ * and rows of a connection that needs reconnecting wait until it's active.
  */
 export async function claimDueOutbox(p: {
   limit: number;
@@ -60,11 +64,7 @@ export async function claimDueOutbox(p: {
   // more (and has coarser precision), which made a just-queued row look not
   // yet due to the inline drain. `now` is only passed by tests.
   const now = p.now ?? sql`now()`;
-  // Millisecond precision, so the value read back into a JS Date matches the
-  // stored one exactly — completeOutbox() compares them to detect a re-queue.
-  const leaseEnd = p.now
-    ? new Date(p.now.getTime() + p.leaseMs)
-    : sql`date_trunc('milliseconds', now() + ${p.leaseMs} * interval '1 millisecond')`;
+  const leaseEnd = p.now ? new Date(p.now.getTime() + p.leaseMs) : sql`now() + ${p.leaseMs} * interval '1 millisecond'`;
   return db.transaction(async (tx) => {
     const due = await tx
       .select({ id: calendarOutbox.id })
@@ -72,6 +72,7 @@ export async function claimDueOutbox(p: {
       .where(
         and(
           lte(calendarOutbox.nextAttemptAt, now),
+          or(isNull(calendarOutbox.lockedUntil), lte(calendarOutbox.lockedUntil, now)),
           lt(calendarOutbox.attempts, p.maxAttempts),
           inArray(
             calendarOutbox.connectionId,
@@ -87,7 +88,10 @@ export async function claimDueOutbox(p: {
     if (due.length === 0) return [];
     return tx
       .update(calendarOutbox)
-      .set({ nextAttemptAt: leaseEnd })
+      // next_attempt_at is truncated to milliseconds so the value read back into
+      // a JS Date matches the stored one exactly: finishing compares them to
+      // detect a re-queue. A re-queue writes now(), which is always later.
+      .set({ lockedUntil: leaseEnd, nextAttemptAt: sql`date_trunc('milliseconds', ${calendarOutbox.nextAttemptAt})` })
       .where(inArray(calendarOutbox.id, due.map((d) => d.id)))
       .returning();
   });
@@ -101,26 +105,44 @@ export async function claimDueOutbox(p: {
 type Claimed = { id: string; nextAttemptAt: Date };
 const stillOurs = (row: Claimed) => and(eq(calendarOutbox.id, row.id), eq(calendarOutbox.nextAttemptAt, row.nextAttemptAt));
 
+/**
+ * When the row was re-queued during the sync, this drain's outcome is stale:
+ * drop the lock only, so the row runs again from the current state (ADR-0022).
+ */
+async function unlockIfRequeued(row: Claimed, applied: unknown[]) {
+  if (applied.length > 0) return;
+  await db.update(calendarOutbox).set({ lockedUntil: null }).where(eq(calendarOutbox.id, row.id));
+}
+
 /** Done: the pair is reconciled. */
 export async function completeOutbox(row: Claimed) {
-  await db.delete(calendarOutbox).where(stillOurs(row));
+  const applied = await db.delete(calendarOutbox).where(stillOurs(row)).returning({ id: calendarOutbox.id });
+  await unlockIfRequeued(row, applied);
 }
 
 /** Give a claimed row back without counting an attempt (its connection needs reconnecting). */
 export async function releaseOutbox(row: Claimed, errorClass: string) {
-  await db.update(calendarOutbox).set({ nextAttemptAt: sql`now()`, lastError: errorClass }).where(stillOurs(row));
+  const applied = await db
+    .update(calendarOutbox)
+    .set({ nextAttemptAt: sql`now()`, lockedUntil: null, lastError: errorClass })
+    .where(stillOurs(row))
+    .returning({ id: calendarOutbox.id });
+  await unlockIfRequeued(row, applied);
 }
 
 /** Failed: record the error class and when to try again (null = park it). */
 export async function failOutbox(row: Claimed, p: { attempts: number; nextAttemptAt: Date | null; errorClass: string; maxAttempts: number }) {
-  await db
+  const applied = await db
     .update(calendarOutbox)
     .set({
       attempts: p.nextAttemptAt ? p.attempts : p.maxAttempts, // parked rows are never claimed again
       nextAttemptAt: p.nextAttemptAt ?? new Date(),
+      lockedUntil: null,
       lastError: p.errorClass,
     })
-    .where(stillOurs(row));
+    .where(stillOurs(row))
+    .returning({ id: calendarOutbox.id });
+  await unlockIfRequeued(row, applied);
 }
 
 export async function getEventLink(sessionId: string, connectionId: string) {
