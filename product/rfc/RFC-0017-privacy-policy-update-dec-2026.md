@@ -1,6 +1,6 @@
 # RFC-0017: Privacy Policy update for session outcomes, reminders and private video links
 
-- **Status:** Discussion
+- **Status:** Accepted
 - **Author:** natos (drafted by an AI agent)
 - **Created:** 2026-12-24
 - **Discipline:** Product
@@ -71,4 +71,7 @@ So no email to users is needed; the page's date changes.
 
 ## Outcome
 
-_Filled in when accepted._
+Accepted by natos on 2026-12-24. The policy page change ships in the same PR
+([#249](https://github.com/grasshopper-protocol/grsshppr/pull/249)), dated
+24 December 2026, ahead of the code it describes: #241 (session outcomes,
+ADR-0025) and #248 (video links and reminders, ADR-0026).
