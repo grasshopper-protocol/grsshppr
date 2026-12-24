@@ -43,7 +43,8 @@ modules/
 
 ```
 User (mentor | mentee | both)
-  → has Profile (bio, expertise[], experience_years, availability[])
+  → has Profile (bio, expertise[], experience_years, availability[],
+    video_url — a mentor's private meeting room, copied onto confirmed sessions — ADR-0026)
   → has Sessions[] (as mentor or mentee)
 
 Session
