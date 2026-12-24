@@ -69,7 +69,7 @@ export async function drainCalendar(
     }
     if (rows.length === 0) break;
     for (const row of rows) {
-      // Out of time: unstarted rows keep their lease and run on a later drain.
+      // Out of time: unstarted rows stay locked until the lease ends, then run on a later drain.
       if (Date.now() >= deadline) break;
       if (await syncRow(row, config)) result.synced++;
       else result.failed++;
