@@ -3,8 +3,11 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { passkey } from "@better-auth/passkey";
 import { db } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
+import { getAuthSecret } from "@/lib/auth-secret";
 
 export const auth = betterAuth({
+  // Validated: never Better Auth's public default or a short key (#190)
+  secret: getAuthSecret(),
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {

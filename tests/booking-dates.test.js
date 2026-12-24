@@ -18,6 +18,7 @@ import {
   slotsForWeek,
   removeBookedSlots,
   isTimeToJoin,
+  isOfferedSlot,
 } from "../src/lib/booking-dates.js";
 
 // ---------------------------------------------------------------------------
@@ -220,5 +221,50 @@ describe("isTimeToJoin", () => {
 
   it("takes a different lead time", () => {
     assert.equal(isTimeToJoin(start, end, new Date("2026-10-28T02:30:00Z"), 30), true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// isOfferedSlot (#193): the server re-checks the slot the form offered
+// ---------------------------------------------------------------------------
+
+describe("isOfferedSlot", () => {
+  // Mondays 09:00–11:00 in Lisbon (UTC+0 in January), 30-minute sessions
+  const windows = [{ dayOfWeek: 1, startTime: "09:00", endTime: "11:00" }];
+  const at = (iso) => new Date(iso);
+
+  it("accepts a slot inside a window at the mentor's session length", () => {
+    assert.equal(isOfferedSlot(at("2027-01-04T09:30:00Z"), at("2027-01-04T10:00:00Z"), windows, 30, "Europe/Lisbon"), true);
+  });
+
+  it("accepts the last slot that fits in the window", () => {
+    assert.equal(isOfferedSlot(at("2027-01-04T10:30:00Z"), at("2027-01-04T11:00:00Z"), windows, 30, "Europe/Lisbon"), true);
+  });
+
+  it("rejects a time outside every window", () => {
+    assert.equal(isOfferedSlot(at("2027-01-04T15:00:00Z"), at("2027-01-04T15:30:00Z"), windows, 30, "Europe/Lisbon"), false);
+  });
+
+  it("rejects a day with no window", () => {
+    assert.equal(isOfferedSlot(at("2027-01-05T09:30:00Z"), at("2027-01-05T10:00:00Z"), windows, 30, "Europe/Lisbon"), false);
+  });
+
+  it("rejects a length other than the mentor's session length", () => {
+    assert.equal(isOfferedSlot(at("2027-01-04T09:00:00Z"), at("2027-01-04T10:00:00Z"), windows, 30, "Europe/Lisbon"), false);
+  });
+
+  it("rejects a start that isn't on a slot boundary", () => {
+    assert.equal(isOfferedSlot(at("2027-01-04T09:15:00Z"), at("2027-01-04T09:45:00Z"), windows, 30, "Europe/Lisbon"), false);
+  });
+
+  it("finds a Monday-morning slot in UTC+10, which is still Sunday in UTC", () => {
+    // Monday 09:00 in Sydney (UTC+11 in January) = Sunday 22:00 UTC
+    assert.equal(isOfferedSlot(at("2027-01-03T22:00:00Z"), at("2027-01-03T22:30:00Z"), windows, 30, "Australia/Sydney"), true);
+  });
+
+  it("follows the mentor's zone, not the server's", () => {
+    // Monday 09:00 in New York (UTC-5 in January) = 14:00 UTC
+    assert.equal(isOfferedSlot(at("2027-01-04T14:00:00Z"), at("2027-01-04T14:30:00Z"), windows, 30, "America/New_York"), true);
+    assert.equal(isOfferedSlot(at("2027-01-04T09:00:00Z"), at("2027-01-04T09:30:00Z"), windows, 30, "America/New_York"), false);
   });
 });
