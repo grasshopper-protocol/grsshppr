@@ -65,7 +65,7 @@ describe("calendar drain", () => {
     await connect("m");
     await connect("e");
     await db.transaction(async (tx) => {
-      await updateSessionStatus("s1", "confirmed", undefined, tx);
+      await updateSessionStatus("s1", { from: "requested", to: "confirmed" }, undefined, tx);
       await q.enqueueSessionSync(tx, { id: "s1", mentorId: "m", menteeId: "e" });
     });
     await drainCalendar({ sessionId: "s1" });
@@ -265,7 +265,7 @@ describe("calendar drain", () => {
     await setStatus("confirmed");
     await drainCalendar({ sessionId: "s1" });
     assert.ok((await session()).videoUrl);
-    await updateSessionStatus("s1", "cancelled");
+    await updateSessionStatus("s1", { from: "confirmed", to: "cancelled" });
     assert.equal((await session()).videoUrl, null);
   });
 

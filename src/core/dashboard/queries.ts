@@ -1,11 +1,13 @@
 import { eq, and, or, count, avg, sql, gte, lte, desc } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { sessions, sessionFeedback, goals, users, profiles } from "@/lib/db/schema";
+import { isHeldByMentee, isPublicHeldSession } from "@/core/booking/queries";
 
 export async function getMentorStats(userId: string) {
   const [row] = await db
     .select({
-      completedSessions: count(),
+      // The mentor's own answers only, as on their public profile (#230)
+      completedSessions: sql<number>`count(*) filter (where ${isPublicHeldSession()})::int`,
       uniqueMentees: sql<number>`count(distinct ${sessions.menteeId})::int`,
     })
     .from(sessions)
@@ -37,10 +39,11 @@ export async function getMentorStats(userId: string) {
 }
 
 export async function getMenteeStats(userId: string) {
+  // Sessions the mentee says happened (#230); the mentor's answer can't move it
   const [sessRow] = await db
     .select({ count: count() })
     .from(sessions)
-    .where(and(eq(sessions.menteeId, userId), eq(sessions.status, "completed")));
+    .where(and(eq(sessions.menteeId, userId), isHeldByMentee()));
 
   const goalRows = await db
     .select({

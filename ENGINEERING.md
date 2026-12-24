@@ -51,7 +51,12 @@ Session
   → belongs to Mentor + Mentee
   → has time_slot, status (requested | confirmed | completed | cancelled | expired)
   → has Outcomes[] (each participant's "Did it happen?" answer; held = someone
-    said yes or rated it, and nobody said no — ADR-0025)
+    said yes or rated it, and nobody said no — ADR-0025; used only for
+    private metrics. Any count a person can SEE uses their own answers only,
+    so nobody can read their partner's answer off it: the mentor's public
+    "N sessions held" and own dashboard use publicHeld() /
+    isPublicHeldSession(); the mentee's dashboard uses isHeldByMentee(); the
+    "last session" label skips only sessions the mentee said didn't happen)
   → has Notes (optional, module)
   → links to Goal (optional, module)
 
@@ -128,7 +133,7 @@ This project follows lazy-senior-dev principles:
 - Error messages: actionable, not apologetic (see DESIGN.md tone section)
 
 ### Data Lifecycle
-- `deleteProfile()` in `src/core/profiles/queries.ts` is the canonical account-deletion function ([ADR-0016](decisions/ADR-0016-account-deletion-keeps-partner-history.md)). In one transaction it deletes the user's personal data (profile, availability, goals, the feedback they gave, notifications, sign-in data, calendar feed, Google Calendar connection — revoked at Google first) — but **keeps partners' history**: shared sessions and their notes are reassigned to the `deleted-user` placeholder, upcoming ones are cancelled with a notification (and re-queued for calendar sync), feedback prompts and session reminders naming the user are deleted, and a leaving mentor's room link (`sessions.video_url`) is cleared from every session they mentored, past and cancelled alike.
+- `deleteProfile()` in `src/core/profiles/queries.ts` is the canonical account-deletion function ([ADR-0016](decisions/ADR-0016-account-deletion-keeps-partner-history.md)). In one transaction it deletes the user's personal data (profile, availability, goals, the feedback they gave, notifications, sign-in data, calendar feed, Google Calendar connection — revoked at Google first) — but **keeps partners' history**: shared sessions and their notes are reassigned to the `deleted-user` placeholder, upcoming ones are cancelled with a notification, and every partner notification about the user's sessions (feedback prompts, confirm requests, request-expired notes, session reminders) is deleted, so none names them, and a leaving mentor's room link (`sessions.video_url`) is cleared from every session they mentored, past and cancelled alike.
 - When adding a new table or storing new user-associated data, decide which side it falls on — the user's own data (delete it, or cascade from `users`) or shared history (keep it, reassigned) — and update `deleteProfile()` and the Privacy Policy to match.
 
 ### Notifications & Feedback
@@ -137,6 +142,9 @@ This project follows lazy-senior-dev principles:
 - The day-before reminder is issued **once per participant per confirmed session** by `issueSessionReminders()` (`src/core/booking/session-reminders.ts`), from the same daily cron, before the feedback prompts. Each run covers sessions starting 12–38 hours later: one day plus a 2-hour overlap with the next run, so a cron that fires late in its hour leaves no gap and every session falls into at least one run (`src/lib/session-reminders.ts`). It uses the same claim-then-send pattern as the feedback prompt: the `session_reminder` notification is the record, so a session in two runs is still reminded once (#211). A transient email failure is retried once in the same run; if that fails too, the claim is undone and the reminder is counted as `lost`. It is not retried reliably: only a session still inside the next run's window (the 2-hour overlap) gets another try. The same goes for pairs `deferred` past the run budget. Any lost, deferred or undeliverable reminder fails the cron run with a 500, so it shows in Vercel's cron view.
 - A mentor's own video link (`profiles.video_url`) is private ([ADR-0026](decisions/ADR-0026-mentor-video-link.md)). Confirming copies it onto the session's `video_url` if the session has none, so calendar sync skips Google Meet. Changing it updates upcoming confirmed sessions with no link or the previous own link (`applyMentorVideoLink()`). Queries that show a profile to someone else select `publicProfileColumns`, which leave it out.
 - Status changes (confirm, cancel, complete) run the same emails and notifications from the app and from email links (`runTransitionEffects()`).
+- `updateSessionStatus(id, { from, to })` only writes while the session is still in `from`. When it returns nothing, someone else changed the session first (the expiry job, another tab): the routes answer 409 and skip emails, notifications and calendar sync. A request that has expired by `isRequestExpired()` (start time passed, or 7 days old) can't be confirmed, even before the daily job marks it (#230).
+- Unanswered requests expire in the daily cron (`expireRequests()`, ADR-0025). Both people get an in-app note and the mentee an email, but only for requests that fell due in the last 48 hours (`shouldNotifyExpiry()`); older ones, like the backlog on the first run, expire silently.
+- `pnpm metrics:baseline [--since=YYYY-MM-DD]` prints the #230 baseline: aggregate counts only, read-only. With fewer than 3 mentors, everything except requests, held and pairs with 2+ held prints as "suppressed (fewer than 3 mentors)" (`baselineTable()`).
 
 ### Calendar sync (RFC-0012)
 - Status changes queue a reconcile row per connected participant in the same transaction (`enqueueSessionSync()`). `drainCalendar()` in `src/modules/calendar/drain.ts` pushes them to Google: inline in `after()` (before the confirmation email, so it carries the Meet link), and from the daily `GET /api/calendar/drain` cron as a backstop.

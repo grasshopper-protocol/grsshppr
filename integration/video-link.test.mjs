@@ -33,26 +33,26 @@ describe("mentor video link", () => {
 
   it("confirming copies the mentor's link onto a session with none", async () => {
     await db.insert(sessions).values(sessionRow("s1", "mentor", "mentee", "requested", -48));
-    const row = await updateSessionStatus("s1", "confirmed");
+    const row = await updateSessionStatus("s1", { from: "requested", to: "confirmed" });
     assert.equal(row.videoUrl, OWN);
   });
 
   it("confirming keeps a link the session already has", async () => {
     await db.insert(sessions).values({ ...sessionRow("s1", "mentor", "mentee", "requested", -48), videoUrl: MEET });
-    await updateSessionStatus("s1", "confirmed");
+    await updateSessionStatus("s1", { from: "requested", to: "confirmed" });
     assert.equal(await linkOf("s1"), MEET);
   });
 
   it("confirming with a mentor who has no link leaves it empty, for Meet to fill", async () => {
     await db.insert(sessions).values(sessionRow("s1", "other", "mentee", "requested", -48));
-    await updateSessionStatus("s1", "confirmed");
+    await updateSessionStatus("s1", { from: "requested", to: "confirmed" });
     assert.equal(await linkOf("s1"), null);
   });
 
   it("cancelling still drops the link", async () => {
     await db.insert(sessions).values(sessionRow("s1", "mentor", "mentee", "requested", -48));
-    await updateSessionStatus("s1", "confirmed");
-    await updateSessionStatus("s1", "cancelled");
+    await updateSessionStatus("s1", { from: "requested", to: "confirmed" });
+    await updateSessionStatus("s1", { from: "confirmed", to: "cancelled" });
     assert.equal(await linkOf("s1"), null);
   });
 
