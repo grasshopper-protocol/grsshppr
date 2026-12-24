@@ -1,6 +1,6 @@
 # RFC-0016: Lighter process: community-informed, founder-led
 
-- **Status:** Discussion
+- **Status:** Accepted (2026-12-24)
 - **Author:** natos
 - **Created:** 2026-12-24
 - **Discipline:** Product (governance change: amends AGENTS.md §2, §6 and GOVERNANCE.md)
@@ -144,5 +144,7 @@ docs in the same PR, traceability to an issue, and **no silent changes**.
 
 ## Outcome
 
-_To be filled in on acceptance: ADR-0024 and the PR that amends AGENTS.md and
-GOVERNANCE.md._
+Accepted on 2026-12-24 by natos, the lead maintainer. Recorded as
+[ADR-0024](../../decisions/ADR-0024-lighter-process.md). AGENTS.md,
+GOVERNANCE.md, CONTRIBUTING.md and the feature issue template were amended in
+[#238](https://github.com/grasshopper-protocol/grsshppr/pull/238).

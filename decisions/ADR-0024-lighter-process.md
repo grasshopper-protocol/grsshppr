@@ -1,6 +1,6 @@
 # ADR-0024: Lighter process: community-informed, founder-led
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Discipline:** Product
 - **Source RFC:** [RFC-0016](../product/rfc/RFC-0016-lighter-process.md)
