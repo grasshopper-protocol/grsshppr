@@ -8,8 +8,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Every PR, whatever its base: stacked PRs (a code PR on top of its schema PR,
+  # RFC-0013 rule 2) need the same gates before they reach main.
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
