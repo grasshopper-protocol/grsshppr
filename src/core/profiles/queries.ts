@@ -1,4 +1,4 @@
-import { eq, and, or, ilike, sql, inArray, getTableColumns } from "drizzle-orm";
+import { eq, and, or, sql, inArray, getTableColumns } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles, users, sessions, availability, goals, notifications } from "@/lib/db/schema";
 import { slugify, nextAvailableSlug } from "@/lib/slug";
