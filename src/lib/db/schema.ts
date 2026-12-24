@@ -18,6 +18,8 @@ export const sessionStatusEnum = pgEnum("session_status", [
   "confirmed",
   "completed",
   "cancelled",
+  // A request the mentor didn't answer in time (#230, ADR-0025)
+  "expired",
 ]);
 
 export const goalStatusEnum = pgEnum("goal_status", [
@@ -73,6 +75,22 @@ export const sessions = pgTable("sessions", {
   videoUrl: text("video_url"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+// --- Core: Session outcomes ---
+
+// Each participant's answer to "Did this session happen?" (#230, ADR-0025).
+// One answer per person per session. Never shown per mentor; only counted.
+export const sessionOutcomes = pgTable("session_outcomes", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id")
+    .notNull()
+    .references(() => sessions.id, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  held: boolean("held").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (t) => [unique("session_outcomes_session_user_unique").on(t.sessionId, t.userId)]);
 
 // --- Core: Availability ---
 

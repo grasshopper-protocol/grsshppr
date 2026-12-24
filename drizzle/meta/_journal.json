@@ -36,6 +36,13 @@
       "when": 1792989751918,
       "tag": "0004_outbox_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798100193000,
+      "tag": "0005_session_outcomes",
+      "breakpoints": true
     }
   ]
 }
