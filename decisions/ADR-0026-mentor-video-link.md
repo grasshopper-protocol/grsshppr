@@ -40,9 +40,18 @@
   A session with a Meet keeps it: a link someone was already sent never
   disappears. Clearing the link affects future confirmations only.
 
-**Privacy:** not a new kind of personal data. The Privacy Policy already covers
-"links you add" on a profile, and says the people you have sessions with see
-the session details. The link is never public, so no policy change is needed.
+**Privacy:**
+- It's not a new kind of personal data: it's a URL the mentor chooses to add,
+  like their profile links. But it's handled differently. Profile links are
+  public; this one is private, goes to a confirmed session's mentee by email
+  and the session page, and into calendars. The link's service (Zoom, Teams…)
+  is the mentor's choice, so its terms apply to the call.
+- The Privacy Policy doesn't describe that yet (it lists profile links as
+  public), so it needs a short update. That's its own RFC, since RFC-0016
+  §2.1 requires one for any policy change. The code that uses this column
+  ships after that update.
+- On account deletion, the link is removed from the profile and from the
+  departing mentor's sessions (it often carries a room password).
 
 ## Reversal
 
@@ -58,6 +67,9 @@ the session details. The link is never public, so no policy change is needed.
 - **Day-before reminders** ship in the same feature (#211) with no schema change:
   the notifications table is their once-only ledger, as for feedback prompts
   ([ADR-0017](ADR-0017-feedback-prompt-once.md)).
+- **A reminder can be lost.** The daily run covers sessions 12–38 hours ahead
+  and retries a failed email once; if that fails too, the reminder is counted
+  as lost and the run fails visibly in Vercel's cron view.
 
 ## Links
 
