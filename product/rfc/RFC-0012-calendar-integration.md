@@ -311,8 +311,10 @@ On success the outbox row is deleted.
   anything left over. On Vercel Hobby the backstop is daily (±59 min); the
   inline drain handles the common case within seconds.
 - **No double processing.** The drain claims rows with
-  `FOR UPDATE SKIP LOCKED` and pushes `next_attempt_at` forward as a lease, so
-  the inline drain and the cron can't work the same row at once.
+  `FOR UPDATE SKIP LOCKED` and locks them with `locked_until`, kept separate
+  from `next_attempt_at` so a re-queue can't release a row mid-sync
+  ([ADR-0022](../../decisions/ADR-0022-outbox-lock-column.md), #194). The
+  inline drain and the cron can't work the same row at once.
 - **Idempotent creates.** Google accepts a client-supplied event `id`
   (base32hex). We derive it deterministically from `sha256(sessionId +
   connectionId)` as hex (a subset of base32hex). If a create succeeded at

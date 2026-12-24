@@ -144,3 +144,33 @@ export function removeBookedSlots(slots: Slot[], booked: BookedInterval[]): Slot
     return !booked.some((b) => b.startsAt.getTime() < end && b.endsAt.getTime() > start);
   });
 }
+
+/**
+ * Whether [startsAt, endsAt) is exactly one of the mentor's offered slots: the
+ * same rule the booking form shows, re-checked on the server (#193). That
+ * covers "inside an availability window" and "the mentor's session length".
+ *
+ * The week before and after are generated too, because the server's week and
+ * the mentor's week can differ at the boundary (a Monday morning in UTC+10 is
+ * still Sunday in UTC). Pure: no DB, no clock.
+ */
+export function isOfferedSlot(
+  startsAt: Date,
+  endsAt: Date,
+  windows: AvailabilityWindow[],
+  sessionDuration: number,
+  timeZone: string
+): boolean {
+  const start = startsAt.getTime();
+  const end = endsAt.getTime();
+  const monday = getMonday(startsAt);
+  for (const offset of [-7, 0, 7]) {
+    const week = new Date(monday);
+    week.setDate(week.getDate() + offset);
+    const match = slotsForWeek(week, windows, sessionDuration, timeZone).some(
+      (s) => new Date(s.startsAt).getTime() === start && new Date(s.endsAt).getTime() === end
+    );
+    if (match) return true;
+  }
+  return false;
+}

@@ -6,6 +6,7 @@ import { canConnectCalendar } from "@/lib/calendar/config";
 import { safeReturnPath } from "@/lib/calendar/return-path";
 import { authorizeUrl, pkceChallenge, randomToken, signState, STATE_TTL_MS } from "@/lib/calendar/oauth";
 import { getCalendarConfig, googleRedirectUri, OAUTH_STATE_COOKIE, OAUTH_STATE_COOKIE_PATH } from "@/modules/calendar/runtime";
+import { getAuthSecret } from "@/lib/auth-secret";
 
 // GET /api/calendar/connect/google — start "Connect Google Calendar" (RFC-0012 §2)
 export async function GET(request: NextRequest) {
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
       exp: Date.now() + STATE_TTL_MS,
       returnTo: safeReturnPath(request.nextUrl.searchParams.get("returnTo")),
     },
-    process.env.BETTER_AUTH_SECRET
+    getAuthSecret()
   );
   const response = NextResponse.redirect(
     authorizeUrl({ clientId: config.clientId, redirectUri: googleRedirectUri(), state, codeChallenge: pkceChallenge(verifier) })
