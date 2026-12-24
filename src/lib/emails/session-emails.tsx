@@ -162,3 +162,50 @@ export function SessionCancelledEmail({
     </Layout>
   );
 }
+
+// Both receive: the day before a confirmed session (#211)
+export function SessionReminderEmail({
+  recipientName,
+  partnerName,
+  startsAt,
+  timeZone,
+  sessionUrl,
+  videoUrl,
+  goals,
+}: {
+  recipientName: string;
+  partnerName: string;
+  startsAt: string;
+  timeZone?: string | null;
+  sessionUrl: string;
+  videoUrl?: string | null;
+  goals: string[];
+}) {
+  return (
+    <Layout>
+      <Heading as="h2" style={{ fontSize: 20 }}>Your session is coming up</Heading>
+      <Text>Hi {recipientName},</Text>
+      <Text>
+        A reminder: you meet <strong>{partnerName}</strong> on{" "}
+        <strong>{formatEmailDateTime(startsAt, timeZone)}</strong>.
+      </Text>
+      {goals.length > 0 && (
+        <Text>
+          Goals for this session: {goals.join(", ")}.
+        </Text>
+      )}
+      <Section style={{ margin: "20px 0" }}>
+        {videoUrl && (
+          <Button href={videoUrl} style={{ ...primaryButton, marginRight: 8 }}>
+            Join video call
+          </Button>
+        )}
+        <Button href={sessionUrl} style={videoUrl ? secondaryButton : primaryButton}>
+          View session
+        </Button>
+      </Section>
+      {!videoUrl && <Text>No video link yet. Check the session page before you meet.</Text>}
+      <Text>Can&apos;t make it? You can reschedule or cancel from the session page.</Text>
+    </Layout>
+  );
+}

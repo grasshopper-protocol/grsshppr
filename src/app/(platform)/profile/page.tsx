@@ -24,6 +24,8 @@ export default function ProfilePage() {
   const [linkInput, setLinkInput] = useState("");
   const [experienceYears, setExperienceYears] = useState("");
   const [available, setAvailable] = useState(false);
+  const [videoUrl, setVideoUrl] = useState("");
+  const [videoUrlError, setVideoUrlError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/profile")
@@ -38,6 +40,7 @@ export default function ProfilePage() {
           setLinks(profile.links ?? []);
           setExperienceYears(profile.experienceYears?.toString() ?? "");
           setAvailable(profile.available);
+          setVideoUrl(profile.videoUrl ?? "");
         }
       })
       .finally(() => setLoading(false));
@@ -56,6 +59,7 @@ export default function ProfilePage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
+    setVideoUrlError(null);
 
     const res = await fetch("/api/profile", {
       method: "POST",
@@ -68,11 +72,15 @@ export default function ProfilePage() {
         links: links,
         experienceYears: experienceYears ? parseInt(experienceYears) : undefined,
         available,
+        ...(role === "mentor" ? { videoUrl: videoUrl.trim() || null } : {}),
       }),
     });
 
     if (res.ok) {
       router.push("/dashboard");
+    } else {
+      const body = await res.json().catch(() => null);
+      if (body?.field === "videoUrl" && typeof body.error === "string") setVideoUrlError(body.error);
     }
     setSaving(false);
   }
@@ -221,6 +229,27 @@ export default function ProfilePage() {
 
         {role === "mentor" && (
           <>
+            <div className="space-y-1.5">
+              <Label htmlFor="video-url">Your video link</Label>
+              <Input
+                id="video-url"
+                type="url"
+                inputMode="url"
+                value={videoUrl}
+                onChange={(e) => {
+                  setVideoUrl(e.target.value);
+                  setVideoUrlError(null);
+                }}
+                placeholder="https://zoom.us/j/…"
+                aria-invalid={videoUrlError ? true : undefined}
+                aria-describedby="video-url-hint"
+              />
+              <p id="video-url-hint" className={videoUrlError ? "text-xs text-destructive-text" : "text-xs text-muted-foreground"}>
+                {videoUrlError ??
+                  "Zoom, Teams, Jitsi or any room you use. Mentees see it once you confirm a session; it's never on your public profile. Leave it empty to use Google Meet when your calendar is connected."}
+              </p>
+            </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="experience">Years of experience</Label>
               <Input

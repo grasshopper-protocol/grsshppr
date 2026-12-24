@@ -1,4 +1,4 @@
-import { eq, or, and, desc, count, gt, lt, lte, ne, inArray, notInArray, sql } from "drizzle-orm";
+import { eq, or, and, desc, count, gt, lt, lte, ne, inArray, notInArray, sql, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { sessions, users, sessionFeedback, profiles, availability } from "@/lib/db/schema";
 import { DELETED_USER } from "@/lib/account-deletion";
@@ -199,11 +199,49 @@ export async function updateSessionStatus(
 ) {
   const [updated] = await executor
     .update(sessions)
-    // A cancelled session's video call is over: drop the link (RFC-0012 §5).
-    .set({ status, ...(status === "cancelled" ? { videoUrl: null, ...(cancelReason ? { cancelReason } : {}) } : {}) })
+    .set({
+      status,
+      // A cancelled session's video call is over: drop the link (RFC-0012 §5).
+      ...(status === "cancelled" ? { videoUrl: null, ...(cancelReason ? { cancelReason } : {}) } : {}),
+      // Confirming uses the mentor's own video link, if they have one and the
+      // session has none yet (ADR-0026). Calendar sync then skips Google Meet.
+      ...(status === "confirmed"
+        ? {
+            videoUrl: sql`coalesce(${sessions.videoUrl}, (select ${profiles.videoUrl} from ${profiles} where ${profiles.userId} = ${sessions.mentorId}))`,
+          }
+        : {}),
+    })
     .where(eq(sessions.id, id))
     .returning();
   return updated;
+}
+
+/**
+ * A mentor set or changed their own video link (ADR-0026): put it on their
+ * upcoming confirmed sessions that have no link yet, or that carry the link
+ * they had before. A session with another link (a Google Meet) keeps it, so a
+ * link someone was already sent never disappears. Returns the sessions it
+ * changed, so their calendar events can be re-synced.
+ */
+export async function applyMentorVideoLink(
+  executor: Pick<typeof db, "update">,
+  mentorId: string,
+  { previous, next }: { previous: string | null; next: string },
+  now: Date = new Date()
+) {
+  if (previous === next) return [];
+  return executor
+    .update(sessions)
+    .set({ videoUrl: next })
+    .where(
+      and(
+        eq(sessions.mentorId, mentorId),
+        eq(sessions.status, "confirmed"),
+        gt(sessions.startsAt, now),
+        previous ? or(isNull(sessions.videoUrl), eq(sessions.videoUrl, previous)) : isNull(sessions.videoUrl)
+      )
+    )
+    .returning({ id: sessions.id, mentorId: sessions.mentorId, menteeId: sessions.menteeId });
 }
 
 /** Distinct mentors a mentee has had at least one session with */

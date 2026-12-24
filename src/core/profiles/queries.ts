@@ -1,6 +1,6 @@
-import { eq, and, or, ilike, sql, inArray } from "drizzle-orm";
+import { eq, and, or, ilike, sql, inArray, getTableColumns } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { profiles, users, sessions, availability, goals } from "@/lib/db/schema";
+import { profiles, users, sessions, availability, goals, notifications } from "@/lib/db/schema";
 import { slugify, nextAvailableSlug } from "@/lib/slug";
 import {
   ACCOUNT_DELETED_REASON,
@@ -11,6 +11,15 @@ import {
 import { createNotification, resolveNotification } from "@/core/notifications/queries";
 import { deleteFeedbackPrompts, lockPrompt } from "@/core/booking/feedback-prompts";
 import { promptKey } from "@/lib/feedback-prompts";
+import { SESSION_REMINDER_TYPE, reminderKey } from "@/lib/session-reminders";
+
+/**
+ * Every profile column except the mentor's private video link (ADR-0026). Use
+ * this for anything that shows one person's profile to someone else, so the
+ * link can't leak onto a public page.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const { videoUrl: _privateVideoUrl, ...publicProfileColumns } = getTableColumns(profiles);
 
 // Collision ceiling: linear scan with LIKE prefix. Fine for <10k profiles.
 async function uniqueSlug(name: string, excludeProfileId?: string) {
@@ -52,7 +61,7 @@ export async function getUserTimeZone(userId: string): Promise<string | null> {
 export async function getProfileWithUser(slug: string) {
   const result = await db
     .select({
-      profile: profiles,
+      profile: publicProfileColumns,
       user: { id: users.id, name: users.name, image: users.image },
     })
     .from(profiles)
@@ -72,6 +81,7 @@ export async function upsertProfile(
     links?: string[];
     experienceYears?: number;
     available?: boolean;
+    videoUrl?: string | null;
   }
 ) {
   const existing = await getProfileByUserId(userId);
@@ -142,6 +152,8 @@ export async function deleteProfile(
     for (const s of userSessions) {
       await lockPrompt(tx, promptKey(s.id, s.mentorId));
       await lockPrompt(tx, promptKey(s.id, s.menteeId));
+      await lockPrompt(tx, reminderKey(s.id, s.mentorId));
+      await lockPrompt(tx, reminderKey(s.id, s.menteeId));
     }
 
     const plan = planSessionsOnAccountDeletion(userSessions, userId, new Date());
@@ -172,6 +184,15 @@ export async function deleteProfile(
     // No one can rate a deleted user, and their name shouldn't outlive them in
     // the partners' notifications: delete those feedback prompts.
     await deleteFeedbackPrompts(userSessions.map((s) => s.id), tx);
+    // Same for session reminders (#211), which name the partner too.
+    if (userSessions.length > 0) {
+      await tx.delete(notifications).where(
+        and(
+          eq(notifications.type, SESSION_REMINDER_TYPE),
+          inArray(notifications.resourceId, userSessions.map((s) => s.id))
+        )
+      );
+    }
 
     return plan;
   });
@@ -211,7 +232,7 @@ export async function getMentors(filters: ExploreFilters = {}) {
 
   const rows = await db
     .select({
-      profile: profiles,
+      profile: publicProfileColumns,
       user: { id: users.id, name: users.name, image: users.image },
     })
     .from(profiles)

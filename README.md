@@ -109,7 +109,7 @@ automatically on every merge, set the `MIGRATION_DATABASE_URL` secret for the
 | Job | When (UTC) | What it does |
 |-----|------------|--------------|
 | `/api/sessions/auto-complete` | 00:00 | Marks confirmed sessions that ended over 24h ago as completed |
-| `/api/feedback/nudge` | 09:00 | Sends each participant of a recently completed session one feedback prompt — in-app and by email — at most once ([ADR-0017](decisions/ADR-0017-feedback-prompt-once.md)) |
+| `/api/feedback/nudge` | 09:00 | Reminds both people of every confirmed session starting 12–36 hours later (#211), then sends each participant of a recently completed session one feedback prompt. Both go in-app and by email, at most once each ([ADR-0017](decisions/ADR-0017-feedback-prompt-once.md)) |
 | `/api/calendar/drain` | 03:00 | Backstop for Google Calendar sync: pushes any session changes the instant sync didn't finish (retries, outages). A no-op unless calendar sync is on |
 
 All require `CRON_SECRET` and are safe to run again by hand (`GET` or `POST`
