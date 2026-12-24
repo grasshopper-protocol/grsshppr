@@ -12,6 +12,7 @@ export function SessionActions({
   status,
   isMentor,
   mentorSlug,
+  partnerName,
   cancelReason,
   hasEnded,
   inGoogleCalendar = false,
@@ -21,6 +22,7 @@ export function SessionActions({
   status: string;
   isMentor: boolean;
   mentorSlug?: string;
+  partnerName: string;
   cancelReason?: string | null;
   hasEnded: boolean;
   inGoogleCalendar?: boolean;
@@ -29,6 +31,9 @@ export function SessionActions({
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [showCancelForm, setShowCancelForm] = useState(false);
+  // Rescheduling cancels first (until RFC-0007), so it asks first, like Cancel (#209)
+  const [showRescheduleForm, setShowRescheduleForm] = useState(false);
+  const [rescheduleError, setRescheduleError] = useState<string | null>(null);
   const [reason, setReason] = useState("");
 
   async function updateStatus(newStatus: string, extras?: Record<string, string>) {
@@ -49,12 +54,18 @@ export function SessionActions({
 
   async function handleReschedule() {
     setLoading(true);
-    await fetch(`/api/sessions/${sessionId}`, {
+    setRescheduleError(null);
+    const res = await fetch(`/api/sessions/${sessionId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: "cancelled", cancelReason: "Rescheduled" }),
-    });
-    // Redirect to mentor profile to pick a new time
+    }).catch(() => null);
+    // Only leave for the booking page once the old time is really cancelled
+    if (!res?.ok) {
+      setRescheduleError("Couldn't cancel the current time. Your session is unchanged; please try again.");
+      setLoading(false);
+      return;
+    }
     if (mentorSlug) {
       router.push(`/mentor/${mentorSlug}`);
     } else {
@@ -125,19 +136,52 @@ export function SessionActions({
               </Button>
             )}
             {status === "confirmed" && mentorSlug && (
-              <Button variant="outline" onClick={handleReschedule} disabled={loading}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowCancelForm(false);
+                  setShowRescheduleForm(true);
+                }}
+                disabled={loading || showRescheduleForm}
+              >
                 <ArrowsClockwise size={14} className="mr-1" />
                 Reschedule
               </Button>
             )}
             <Button
               variant="outline"
-              onClick={() => setShowCancelForm(true)}
+              onClick={() => {
+                setShowRescheduleForm(false);
+                setShowCancelForm(true);
+              }}
               disabled={loading || showCancelForm}
             >
               Cancel
             </Button>
           </div>
+
+          {showRescheduleForm && (
+            <div className="space-y-2 rounded-md border border-border p-3">
+              <p className="text-sm font-medium">Reschedule this session?</p>
+              <p className="text-sm text-muted-foreground">
+                This cancels the current time. {partnerName} is told, and it&apos;s removed from any synced
+                calendars. Then you pick a new time.
+              </p>
+              {rescheduleError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {rescheduleError}
+                </p>
+              )}
+              <div className="flex gap-2">
+                <Button size="sm" variant="destructive" onClick={handleReschedule} disabled={loading}>
+                  {loading ? "Cancelling…" : "Cancel and pick a new time"}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setShowRescheduleForm(false)}>
+                  Keep session
+                </Button>
+              </div>
+            </div>
+          )}
 
           {showCancelForm && (
             <div className="space-y-2 rounded-md border border-border p-3">
