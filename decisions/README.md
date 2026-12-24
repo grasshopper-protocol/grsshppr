@@ -47,6 +47,7 @@ was made and what would change it.
 | [0023](ADR-0023-branch-protection-for-everyone.md) | Branch protection applies to everyone; checks, not self-approval | Accepted |
 | [0024](ADR-0024-lighter-process.md) | Lighter process: community-informed, founder-led; features need a design note, not an RFC | Accepted |
 | [0025](ADR-0025-session-outcomes.md) | Record whether sessions happened, and expire unanswered requests | Proposed |
+| [0026](ADR-0026-mentor-video-link.md) | A mentor's own video link, copied onto confirmed sessions | Proposed |
 
 ## Historical log
 
