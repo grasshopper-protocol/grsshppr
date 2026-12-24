@@ -5,16 +5,16 @@ import { sendEmail } from "@/lib/email";
 import { SessionReminderEmail } from "@/lib/emails/session-emails";
 import { isDeletedUser } from "@/lib/account-deletion";
 import { PROMPT_EMAIL_SPACING_MS } from "@/lib/feedback-prompts";
-import { SESSION_REMINDER_TYPE, reminderKey, reminderWindow } from "@/lib/session-reminders";
+import { SESSION_REMINDER_TYPE, reminderKey, reminderSubject, reminderWindow } from "@/lib/session-reminders";
 import { getUserTimeZone } from "@/core/profiles/queries";
 import { lockPrompt } from "@/core/booking/feedback-prompts";
 
 export interface SessionReminderResult {
   reminded: number; // in-app reminders created and kept
   emailed: number; // emails accepted by the provider
-  retrying: number; // transient email failures: claim undone, retried by a later run
+  lost: number; // transient email failure, twice in this run: claim undone, no reminder (see below)
   emailLost: number; // permanent email failures: in-app reminder kept, no email
-  deferred: number; // not attempted (run budget reached)
+  deferred: number; // not attempted (run budget reached); see below
 }
 
 /** Stop claiming new reminders after this long; the feedback prompts run next in the same cron. */
@@ -22,17 +22,24 @@ export const REMINDER_RUN_BUDGET_MS = 12_000;
 
 /**
  * Sends the day-before reminder — an in-app note plus one email — to both
- * people in every confirmed session starting 12–36 hours from `now` (#211).
+ * people in every confirmed session starting 12–38 hours from `now` (#211).
  *
  * Each (session, participant) pair is claimed under a transaction-scoped
  * advisory lock: re-check the session, then record the reminder as a
  * notification. Only the run that records it sends the email, with the pair as
  * the provider's idempotency key, so repeated or concurrent runs send nothing
- * twice. A transient email failure undoes the claim; a permanent one keeps the
- * in-app note. Same pattern as the feedback prompts (ADR-0017).
+ * twice. Same pattern as the feedback prompts (ADR-0017).
+ *
+ * Failures, honestly: a transient email failure is retried once in this run,
+ * after the usual spacing. If that fails too, the claim is undone and the pair
+ * counts as `lost`. It is not reliably retried: the next daily run only sees
+ * it if the session also falls into that run's window (the 2-hour overlap of
+ * reminderWindow), and the same holds for `deferred` pairs. A permanent email
+ * failure keeps the in-app note (`emailLost`). Any of these fails the cron run
+ * visibly (see /api/feedback/nudge).
  */
 export async function issueSessionReminders(now: Date = new Date()): Promise<SessionReminderResult> {
-  const result: SessionReminderResult = { reminded: 0, emailed: 0, retrying: 0, emailLost: 0, deferred: 0 };
+  const result: SessionReminderResult = { reminded: 0, emailed: 0, lost: 0, emailLost: 0, deferred: 0 };
   const startedAt = Date.now();
   const { from, to } = reminderWindow(now);
 
@@ -93,21 +100,31 @@ export async function issueSessionReminders(now: Date = new Date()): Promise<Ses
     if (!claim) continue;
     result.reminded++;
 
-    if (emailsAttempted++ > 0) await new Promise((r) => setTimeout(r, PROMPT_EMAIL_SPACING_MS));
-    const sent = await sendEmail({
-      to: user.email,
-      subject: `Coming up: your session with ${claim.partnerName}`,
-      react: SessionReminderEmail({
-        recipientName: user.name,
-        partnerName: claim.partnerName,
-        startsAt: session.startsAt.toISOString(),
-        timeZone: await getUserTimeZone(userId),
-        sessionUrl: `${baseUrl}/session/${session.id}`,
-        videoUrl: claim.videoUrl,
-        goals: goalsBySession.get(session.id) ?? [],
-      }),
-      idempotencyKey: key,
-    });
+    const timeZone = await getUserTimeZone(userId);
+    const send = async () => {
+      if (emailsAttempted++ > 0) await new Promise((r) => setTimeout(r, PROMPT_EMAIL_SPACING_MS));
+      return sendEmail({
+        to: user.email,
+        subject: reminderSubject(claim.partnerName, session.startsAt, timeZone),
+        react: SessionReminderEmail({
+          role: userId === session.mentorId ? "mentor" : "mentee",
+          recipientName: user.name,
+          partnerName: claim.partnerName,
+          startsAt: session.startsAt.toISOString(),
+          timeZone,
+          sessionUrl: `${baseUrl}/session/${session.id}`,
+          profileUrl: `${baseUrl}/profile`,
+          videoUrl: claim.videoUrl,
+          goals: goalsBySession.get(session.id) ?? [],
+        }),
+        idempotencyKey: key,
+      });
+    };
+
+    let sent = await send();
+    // One retry in this run for a transient failure; the same idempotency key
+    // means the provider never delivers it twice.
+    if (!sent.ok && sent.failure !== "permanent") sent = await send();
 
     if (sent.ok) {
       result.emailed++;
@@ -115,10 +132,12 @@ export async function issueSessionReminders(now: Date = new Date()): Promise<Ses
       result.emailLost++;
       console.error(`[session-reminders] email permanently failed for user ${userId}, session ${session.id}`);
     } else {
-      // Undo the claim so a later run in the window can retry both together.
+      // Failed twice. Undo the claim so the in-app note and the email stay
+      // together; a later run can only pick it up inside the window overlap.
       await db.delete(notifications).where(eq(notifications.id, claim.notificationId));
       result.reminded--;
-      result.retrying++;
+      result.lost++;
+      console.error(`[session-reminders] email failed twice for user ${userId}, session ${session.id}; reminder lost`);
     }
   }
   return result;

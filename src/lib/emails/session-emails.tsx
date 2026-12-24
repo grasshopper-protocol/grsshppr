@@ -9,6 +9,7 @@ import {
   Hr,
   Img,
   Button,
+  Link,
 } from "@react-email/components";
 import { formatEmailDateTime } from "@/lib/email-time";
 
@@ -165,19 +166,25 @@ export function SessionCancelledEmail({
 
 // Both receive: the day before a confirmed session (#211)
 export function SessionReminderEmail({
+  role,
   recipientName,
   partnerName,
   startsAt,
   timeZone,
   sessionUrl,
+  profileUrl,
   videoUrl,
   goals,
 }: {
+  /** The recipient's side of the session: decides who is asked to share a link. */
+  role: "mentor" | "mentee";
   recipientName: string;
   partnerName: string;
   startsAt: string;
   timeZone?: string | null;
   sessionUrl: string;
+  /** Where a mentor adds their video link. */
+  profileUrl: string;
   videoUrl?: string | null;
   goals: string[];
 }) {
@@ -204,7 +211,15 @@ export function SessionReminderEmail({
           View session
         </Button>
       </Section>
-      {!videoUrl && <Text>No video link yet. Check the session page before you meet.</Text>}
+      {!videoUrl &&
+        (role === "mentor" ? (
+          <Text>
+            You haven&apos;t added a video link. <Link href={profileUrl}>Add one on your profile</Link>, or send{" "}
+            {partnerName} a link before you meet.
+          </Text>
+        ) : (
+          <Text>The meeting link isn&apos;t set yet. {partnerName} will share it before you meet.</Text>
+        ))}
       <Text>Can&apos;t make it? You can reschedule or cancel from the session page.</Text>
     </Layout>
   );

@@ -8,7 +8,7 @@ import { issueSessionReminders } from "@/core/booking/session-reminders";
 export const maxDuration = 60;
 
 // ponytail: Vercel cron invokes GET daily (POST kept for manual runs). First
-// reminds both people of every confirmed session starting 12–36h from now
+// reminds both people of every confirmed session starting 12–38h from now
 // (#211); then prompts every participant of a recently completed session who
 // hasn't been prompted or left feedback yet. Each is sent once, however often
 // this runs (ADR-0017).
@@ -27,7 +27,7 @@ async function nudge(request: Request) {
 
   // Fail the run visibly when any email didn't go out — Vercel's cron view only shows status.
   const failed =
-    result.retrying + result.emailLost + reminders.retrying + reminders.emailLost + reminders.deferred > 0;
+    result.retrying + result.emailLost + reminders.lost + reminders.emailLost + reminders.deferred > 0;
   return NextResponse.json({ nudgesSent: result.emailed, ...result, reminders }, { status: failed ? 500 : 200 });
 }
 

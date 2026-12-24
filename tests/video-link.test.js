@@ -28,10 +28,13 @@ describe("parseVideoUrl", () => {
     }
   });
 
-  it("refuses something that isn't a link", () => {
-    const r = parseVideoUrl("zoom.us/j/123");
-    assert.equal(r.ok, false);
-    assert.match(r.error, /doesn't look like a link/);
+  it("refuses a scheme-less address, and says to start with https://", () => {
+    for (const input of ["zoom.us/j/123", "meet.google.com/abc-defg-hij", "www.example.com"]) {
+      const r = parseVideoUrl(input);
+      assert.equal(r.ok, false, input);
+      assert.match(r.error, /doesn't look like a link/);
+      assert.match(r.error, /https:\/\//);
+    }
   });
 
   it("refuses a link over the length limit, and accepts one at it", () => {

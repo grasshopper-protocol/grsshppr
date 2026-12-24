@@ -158,6 +158,10 @@ export async function deleteProfile(
 
     const plan = planSessionsOnAccountDeletion(userSessions, userId, new Date());
 
+    // A mentor's room link is theirs (ADR-0026), often with a password in it:
+    // it leaves with them, from every session they ran, past and cancelled alike.
+    await tx.update(sessions).set({ videoUrl: null }).where(eq(sessions.mentorId, userId));
+
     if (plan.cancel.length > 0) {
       await tx
         .update(sessions)

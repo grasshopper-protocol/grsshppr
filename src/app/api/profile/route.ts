@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { upsertProfile, getProfileByUserId, deleteProfile } from "@/core/profiles/queries";
 import { applyMentorVideoLink } from "@/core/booking/queries";
 import { db } from "@/lib/db";
-import { parseVideoUrl } from "@/lib/video-link";
+import { parseVideoUrl, VIDEO_URL_MAX_LENGTH } from "@/lib/video-link";
 import { enqueueSessionSync } from "@/modules/calendar/sync-queries";
 import { drainCalendar } from "@/modules/calendar/drain";
 import { disconnectGoogle } from "@/modules/calendar/connection-queries";
@@ -21,7 +21,7 @@ const profileSchema = z.object({
   experienceYears: z.number().int().min(0).max(50).optional(),
   available: z.boolean().optional(),
   // A mentor's own meeting link; "" or null clears it (ADR-0026).
-  videoUrl: z.string().max(1000).nullable().optional(),
+  videoUrl: z.string().max(VIDEO_URL_MAX_LENGTH).nullable().optional(),
 });
 
 export async function GET() {
