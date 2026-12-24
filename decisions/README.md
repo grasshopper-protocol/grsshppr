@@ -45,6 +45,7 @@ was made and what would change it.
 | [0021](ADR-0021-postgres-integration-tests.md) | Postgres-backed integration tests as a CI gate | Accepted |
 | [0022](ADR-0022-outbox-lock-column.md) | A separate lock column for the calendar outbox | Accepted |
 | [0023](ADR-0023-branch-protection-for-everyone.md) | Branch protection applies to everyone; checks, not self-approval | Accepted |
+| [0024](ADR-0024-lighter-process.md) | Lighter process: community-informed, founder-led; features need a design note, not an RFC | Accepted |
 
 ## Historical log
 

@@ -13,8 +13,9 @@ You don't have to be a coder. Code, design, product, and docs are equal layers
 - **Want something meatier?** [`help wanted`](https://github.com/grasshopper-protocol/grsshppr/labels/help%20wanted)
   marks issues we'd love a hand with.
 - **Have an idea?** Open an issue or a [Discussion](https://github.com/grasshopper-protocol/grsshppr/discussions);
-  it gets triaged into a [roadmap horizon](product/roadmap). Major changes start
-  as an [RFC](product/rfc).
+  it gets triaged into a [roadmap horizon](product/roadmap). Features start as an
+  issue with a short design note; changes to personal data, safety, security,
+  runtime dependencies or governance start as an [RFC](product/rfc).
 - **Design or product, not code?** Open a **Design proposal** issue — see
   [design/](design/README.md) and the component inventory in
   [design/patterns/](design/patterns/README.md).
