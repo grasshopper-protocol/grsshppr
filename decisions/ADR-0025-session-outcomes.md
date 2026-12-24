@@ -40,6 +40,9 @@ Yes or rated it, and nobody answered No.
 - No answer at all is **unknown**, and is not counted.
 - The same rule exists in `heldState()` (`src/lib/session-outcomes.ts`) and as
   SQL in `isHeldSession()` (`src/core/booking/queries.ts`).
+- This rule drives private metrics only: the dashboard, the baseline and the
+  "last session" label. The **public** count uses the mentor's own answer
+  (see Counts).
 
 **Asking:**
 - "Did it happen?" is the first step of the existing feedback prompt, on the
@@ -50,6 +53,11 @@ Yes or rated it, and nobody answered No.
 **Expiry:**
 - A `requested` session expires at its start time, or 7 days after it was
   made, whichever comes first.
+- Only requests that expired in the last 48 hours notify anyone. Older ones,
+  including the backlog on the first run, expire silently.
+- A status change only applies if the session is still in the status it was
+  read in, so a confirm and the expiry can't both win. A request past its
+  start time can't be confirmed, even before the daily run expires it.
 - It's done by a step in the daily `auto-complete` cron, so no new cron is
   needed.
 - The mentee gets an in-app note and an email pointing to `/explore`. The
@@ -57,14 +65,27 @@ Yes or rated it, and nobody answered No.
 - Nobody is notified about, or as, a deleted account.
 - `expired` is terminal.
 
-**Counts:** the mentor profile ("N sessions held") and the dashboard session
-stats count held sessions only.
+**Counts:**
+- The public mentor profile ("N sessions held") counts a completed session
+  when the **mentor** answered Yes or rated it, and the mentor didn't answer
+  No (`publicHeld()`). The mentee's answer never changes it.
+- The dashboard's session stats use the held rule above.
 
-**Baseline:** `pnpm metrics:baseline` prints aggregate counts only.
+**Baseline:** `pnpm metrics:baseline` prints aggregate counts only. When fewer
+than 3 mentors are involved, it suppresses the counts that could identify one
+(not held, expired, answer rate, per-mentor average).
 
-**Privacy:** the answers are session state, like a cancellation, not a new kind
-of personal data. They are never shown per mentor. Showing a "missed" count
-publicly would need an RFC (RFC-0016 §2.1).
+**Privacy:**
+- Each person's answer is stored per person and is never displayed to anyone.
+  It's session state, like a cancellation, not a new kind of personal data.
+- The public held count is derived per mentor, so it is built from the
+  mentor's own answer only. Had it used the mentee's answer, a mentor with few
+  mentees could work out what a mentee said from whether their count moved.
+  The mentee prompt says their answer doesn't change the mentor's profile.
+- The trade-off: the public count is **self-reported** by the mentor. Revisit
+  this if the count is shown off the platform (the share card), where gaming
+  matters more.
+- Showing a "missed" count publicly would need an RFC (RFC-0016 §2.1).
 
 ## Reversal
 
@@ -76,6 +97,8 @@ publicly would need an RFC (RFC-0016 §2.1).
 
 - **Public counts drop.** Sessions nobody answered for no longer count. A
   smaller true number is the trade we chose.
+- **The first run expires the backlog silently.** Mentees with old unanswered
+  requests aren't emailed about them all at once.
 - **A failed expiry email isn't retried,** because the request has already
   expired and the in-app note is in place. The cron run fails visibly instead.
 - **Rollout takes two PRs.** Migrations reach production on merge, separately
