@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
+import { getAuthSecret } from "@/lib/auth-secret";
 
-const SECRET = process.env.BETTER_AUTH_SECRET!;
 const EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 interface TokenPayload {
@@ -16,7 +16,7 @@ export function signEmailAction(sessionId: string, action: "confirm" | "cancel")
     exp: Date.now() + EXPIRY_MS,
   };
   const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const sig = createHmac("sha256", SECRET).update(encoded).digest("base64url");
+  const sig = createHmac("sha256", getAuthSecret()).update(encoded).digest("base64url");
   return `${encoded}.${sig}`;
 }
 
@@ -24,7 +24,7 @@ export function verifyEmailAction(token: string): TokenPayload | null {
   const [encoded, sig] = token.split(".");
   if (!encoded || !sig) return null;
 
-  const expectedSig = createHmac("sha256", SECRET).update(encoded).digest("base64url");
+  const expectedSig = createHmac("sha256", getAuthSecret()).update(encoded).digest("base64url");
   // Constant-time comparison, so response timing can't leak how much of a
   // forged signature matched (#141). Unequal lengths are a mismatch.
   const given = Buffer.from(sig);

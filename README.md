@@ -81,7 +81,7 @@ See [ENGINEERING.md](ENGINEERING.md) for architecture guidance and [DESIGN.md](D
 | Variable | Required | Notes |
 |----------|----------|-------|
 | `DATABASE_URL` | Yes | PostgreSQL connection string (Neon, Supabase, Railway, etc.) |
-| `BETTER_AUTH_SECRET` | Yes | `openssl rand -base64 32` |
+| `BETTER_AUTH_SECRET` | Yes | At least 32 characters: `openssl rand -base64 32`. The app refuses to start without it, since it signs sign-in cookies and email links. |
 | `BETTER_AUTH_URL` | Yes | Your production URL (e.g. `https://www.grsshppr.org`) |
 | `GITHUB_CLIENT_ID` | No | GitHub OAuth app ID |
 | `GITHUB_CLIENT_SECRET` | No | GitHub OAuth app secret |
