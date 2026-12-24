@@ -1,6 +1,6 @@
 # ADR-0025: Record whether sessions happened, and expire unanswered requests
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Discipline:** Product
 - **Source RFC:** none — light track ([RFC-0013](../product/rfc/RFC-0013-light-track-schema-changes.md), [ADR-0019](ADR-0019-light-track-schema-changes.md)) with the design note on issue [#230](https://github.com/grasshopper-protocol/grsshppr/issues/230) ([RFC-0016](../product/rfc/RFC-0016-lighter-process.md))
