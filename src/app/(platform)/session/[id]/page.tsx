@@ -149,6 +149,7 @@ export default async function SessionPage({
         status={session.status}
         isMentor={isMentor}
         mentorSlug={isMentor ? undefined : (await getProfileByUserId(session.mentorId))?.slug}
+        partnerName={partner.name}
         cancelReason={session.cancelReason}
         hasEnded={end <= now}
         inGoogleCalendar={inGoogleCalendar}
