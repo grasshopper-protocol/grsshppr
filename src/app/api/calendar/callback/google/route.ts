@@ -8,6 +8,7 @@ import { exchangeCode } from "@/modules/calendar/google-client";
 import { backfillUpcoming, saveConnection } from "@/modules/calendar/connection-queries";
 import { drainCalendar } from "@/modules/calendar/drain";
 import { getCalendarConfig, googleRedirectUri, OAUTH_STATE_COOKIE, OAUTH_STATE_COOKIE_PATH } from "@/modules/calendar/runtime";
+import { getAuthSecret } from "@/lib/auth-secret";
 
 // GET /api/calendar/callback/google — Google sends the user back here (RFC-0012 §2, §9)
 export async function GET(request: NextRequest) {
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
 
   // Same user, same attempt, within 10 minutes, untampered — or nothing.
   const verified = verifyState(request.cookies.get(OAUTH_STATE_COOKIE)?.value, {
-    appSecret: process.env.BETTER_AUTH_SECRET,
+    appSecret: getAuthSecret(),
     state: params.get("state"),
     userId: session.user.id,
     now: Date.now(),
