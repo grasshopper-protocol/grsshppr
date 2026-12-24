@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { notifications, sessionFeedback, sessions, users } from "@/lib/db/schema";
+import { notifications, sessionFeedback, sessionOutcomes, sessions, users } from "@/lib/db/schema";
 import { sendEmail } from "@/lib/email";
 import { FeedbackNudgeEmail } from "@/lib/emails/feedback-nudge";
 import { isDeletedUser } from "@/lib/account-deletion";
@@ -74,18 +74,23 @@ export async function issueFeedbackPrompts(
   if (completed.length === 0) return result;
 
   const ids = completed.map((s) => s.id);
-  const [given, prompted] = await Promise.all([
+  const [given, answered, prompted] = await Promise.all([
     db
       .select({ sessionId: sessionFeedback.sessionId, userId: sessionFeedback.userId })
       .from(sessionFeedback)
       .where(inArray(sessionFeedback.sessionId, ids)),
+    // Anyone who already answered "Did it happen?" has been to the session page (#230)
+    db
+      .select({ sessionId: sessionOutcomes.sessionId, userId: sessionOutcomes.userId })
+      .from(sessionOutcomes)
+      .where(inArray(sessionOutcomes.sessionId, ids)),
     db
       .select({ sessionId: notifications.resourceId, userId: notifications.userId })
       .from(notifications)
       .where(and(eq(notifications.type, FEEDBACK_PROMPT_TYPE), inArray(notifications.resourceId, ids))),
   ]);
   const handled = new Set(
-    [...given, ...prompted].map((r) => promptKey(r.sessionId ?? "", r.userId))
+    [...given, ...answered, ...prompted].map((r) => promptKey(r.sessionId ?? "", r.userId))
   );
 
   const plan = planFeedbackPrompts(completed, handled, now);
@@ -176,6 +181,12 @@ async function claimPrompt(sessionId: string, userId: string, partnerId: string,
       .where(and(eq(sessionFeedback.sessionId, sessionId), eq(sessionFeedback.userId, userId)))
       .limit(1);
     if (rated) return null;
+    const [answered] = await tx
+      .select({ id: sessionOutcomes.id })
+      .from(sessionOutcomes)
+      .where(and(eq(sessionOutcomes.sessionId, sessionId), eq(sessionOutcomes.userId, userId)))
+      .limit(1);
+    if (answered) return null;
 
     const [partner] = await tx.select({ name: users.name }).from(users).where(eq(users.id, partnerId));
     const partnerName = partner?.name ?? "your session partner";

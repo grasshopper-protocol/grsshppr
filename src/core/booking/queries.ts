@@ -1,6 +1,6 @@
-import { eq, or, and, desc, count, gt, lte, ne, notInArray } from "drizzle-orm";
+import { eq, or, and, desc, count, gt, lte, ne, notInArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { sessions, users, sessionFeedback, profiles } from "@/lib/db/schema";
+import { sessions, users, sessionFeedback, sessionOutcomes, profiles } from "@/lib/db/schema";
 import { DELETED_USER } from "@/lib/account-deletion";
 import { FEEDBACK_WINDOW_MS } from "@/lib/feedback-prompts";
 
@@ -102,11 +102,24 @@ export async function getActiveSessionBetween(menteeId: string, mentorId: string
   return result[0] ?? null;
 }
 
-export async function getCompletedSessionCount(userId: string) {
+/**
+ * A completed session that happened: someone said Yes or rated it, and nobody
+ * said No. heldState() in src/lib/session-outcomes.ts is the same rule (#230,
+ * ADR-0025). Sessions nobody answered for are not counted.
+ */
+export function isHeldSession(): SQL {
+  return sql`(${sessions.status} = 'completed'
+    and not exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.held} = false)
+    and (exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.held} = true)
+      or exists (select 1 from ${sessionFeedback} where ${sessionFeedback.sessionId} = ${sessions.id})))`;
+}
+
+/** Sessions a mentor has held, as shown on their public profile (#230). */
+export async function getHeldSessionCount(userId: string) {
   const [row] = await db
     .select({ count: count() })
     .from(sessions)
-    .where(and(eq(sessions.mentorId, userId), eq(sessions.status, "completed")));
+    .where(and(eq(sessions.mentorId, userId), isHeldSession()));
   return row?.count ?? 0;
 }
 
@@ -115,12 +128,22 @@ export async function getCompletedSessionCount(userId: string) {
 export async function getSessionsNeedingFeedback(userId: string) {
   const cutoff = new Date(Date.now() - FEEDBACK_WINDOW_MS);
 
-  // Get sessions user already reviewed
-  const reviewed = await db
-    .select({ sessionId: sessionFeedback.sessionId })
-    .from(sessionFeedback)
-    .where(eq(sessionFeedback.userId, userId));
-  const reviewedIds = reviewed.map((r) => r.sessionId);
+  // Sessions the user already rated, or said didn't happen (#230)
+  const [reviewed, answers] = await Promise.all([
+    db
+      .select({ sessionId: sessionFeedback.sessionId })
+      .from(sessionFeedback)
+      .where(eq(sessionFeedback.userId, userId)),
+    db
+      .select({ sessionId: sessionOutcomes.sessionId, held: sessionOutcomes.held })
+      .from(sessionOutcomes)
+      .where(eq(sessionOutcomes.userId, userId)),
+  ]);
+  const reviewedIds = [
+    ...reviewed.map((r) => r.sessionId),
+    ...answers.filter((a) => !a.held).map((a) => a.sessionId),
+  ];
+  const saidHeld = new Set(answers.filter((a) => a.held).map((a) => a.sessionId));
 
   const completed = await db
     .select()
@@ -146,7 +169,7 @@ export async function getSessionsNeedingFeedback(userId: string) {
         .select({ id: users.id, name: users.name, image: users.image })
         .from(users)
         .where(eq(users.id, partnerId));
-      return { session: s, partner };
+      return { session: s, partner, saidHeld: saidHeld.has(s.id) };
     })
   );
   return enriched;
@@ -206,6 +229,16 @@ export async function getLastSessionByMentor(menteeId: string) {
     map[r.mentorId] = r.endsAt.toISOString();
   }
   return map;
+}
+
+/** A participant's answer to "Did it happen?" (#230), or null if they haven't answered. */
+export async function getMyOutcome(sessionId: string, userId: string) {
+  const [row] = await db
+    .select({ held: sessionOutcomes.held })
+    .from(sessionOutcomes)
+    .where(and(eq(sessionOutcomes.sessionId, sessionId), eq(sessionOutcomes.userId, userId)))
+    .limit(1);
+  return row?.held ?? null;
 }
 
 /** The rating a participant gave a session, or null if they haven't. */

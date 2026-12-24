@@ -48,6 +48,7 @@ export async function GET(
     confirmed: ["completed", "cancelled"],
     completed: [],
     cancelled: [],
+    expired: [], // set only by the expiry job (#230)
   };
 
   if (!validTransitions[session.status]?.includes(targetStatus)) {

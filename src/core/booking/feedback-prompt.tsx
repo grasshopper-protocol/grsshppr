@@ -10,11 +10,16 @@ const RATINGS = [1, 2, 3, 4, 5];
 export function FeedbackPrompt({
   session,
   partner,
+  saidHeld = false,
 }: {
   session: Session;
   partner: { name: string; image: string | null };
+  /** They already answered "Yes, it happened": go straight to the rating (#230). */
+  saidHeld?: boolean;
 }) {
   const router = useRouter();
+  // First "Did it happen?" (#230), then the rating for sessions that did.
+  const [step, setStep] = useState<"ask" | "rate" | "not_held">(saidHeld ? "rate" : "ask");
   const [rating, setRating] = useState(0);
   const [hovered, setHovered] = useState(0);
   const [comment, setComment] = useState("");
@@ -28,10 +33,37 @@ export function FeedbackPrompt({
 
   // Move keyboard focus to the confirmation so it's announced and not lost.
   useEffect(() => {
-    if (sent) thanksRef.current?.focus();
-  }, [sent]);
+    if (sent || step === "not_held") thanksRef.current?.focus();
+  }, [sent, step]);
 
   if (dismissed) return null;
+
+  async function answer(held: boolean) {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/sessions/${session.id}/outcome`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ held }),
+      });
+      // 409: answered already (e.g. another tab); the page refresh shows what was recorded.
+      if (res.status === 409) {
+        router.refresh();
+      } else if (res.ok) {
+        setStep(held ? "rate" : "not_held");
+      } else if (res.status < 500) {
+        const body = await res.json().catch(() => null);
+        setError(typeof body?.error === "string" ? body.error : "Couldn't save your answer.");
+      } else {
+        setError("Couldn't save your answer. Please try again.");
+      }
+    } catch {
+      setError("Couldn't save your answer. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function submit() {
     if (rating === 0) return;
@@ -85,6 +117,62 @@ export function FeedbackPrompt({
   });
   const shown = hovered || rating;
   const questionId = `feedback-q-${session.id}`;
+
+  if (step === "not_held") {
+    return (
+      <div className="rounded-lg border border-border p-4">
+        <p ref={thanksRef} tabIndex={-1} role="status" className="text-sm font-medium outline-none">
+          Thanks for letting us know. We&apos;ve noted that this session didn&apos;t happen.
+        </p>
+        <button
+          onClick={() => {
+            setDismissed(true);
+            router.refresh();
+          }}
+          className="mt-2 text-sm text-muted-foreground hover:text-foreground"
+        >
+          Close
+        </button>
+      </div>
+    );
+  }
+
+  if (step === "ask") {
+    return (
+      <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
+        <p className="text-sm font-medium">
+          Did your session with {partner.name} on {dateStr} happen?
+        </p>
+        {error && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <div className="mt-3 flex gap-2">
+          <button
+            onClick={() => answer(true)}
+            disabled={loading}
+            className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+          >
+            Yes, it happened
+          </button>
+          <button
+            onClick={() => answer(false)}
+            disabled={loading}
+            className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted disabled:opacity-50"
+          >
+            No, it didn&apos;t
+          </button>
+          <button
+            onClick={() => setDismissed(true)}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            Not now
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (sent) {
     return (

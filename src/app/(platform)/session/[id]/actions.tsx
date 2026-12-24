@@ -110,7 +110,7 @@ export function SessionActions({
         </p>
       )}
 
-      {status !== "completed" && status !== "cancelled" && (
+      {(status === "requested" || status === "confirmed") && (
         <div className="space-y-2">
           <div className="flex gap-2">
             {status === "requested" && isMentor && (

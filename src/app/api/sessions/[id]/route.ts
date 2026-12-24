@@ -20,6 +20,7 @@ const validTransitions: Record<string, string[]> = {
   confirmed: ["completed", "cancelled"],
   completed: [],
   cancelled: [],
+  expired: [], // set only by the expiry job (#230)
 };
 
 type Params = Promise<{ id: string }>;

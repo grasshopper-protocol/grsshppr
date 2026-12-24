@@ -1,11 +1,12 @@
 import { eq, and, or, count, avg, sql, gte, lte, desc } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { sessions, sessionFeedback, goals, users, profiles } from "@/lib/db/schema";
+import { isHeldSession } from "@/core/booking/queries";
 
 export async function getMentorStats(userId: string) {
   const [row] = await db
     .select({
-      completedSessions: count(),
+      completedSessions: sql<number>`count(*) filter (where ${isHeldSession()})::int`,
       uniqueMentees: sql<number>`count(distinct ${sessions.menteeId})::int`,
     })
     .from(sessions)
@@ -37,10 +38,11 @@ export async function getMentorStats(userId: string) {
 }
 
 export async function getMenteeStats(userId: string) {
+  // Sessions that happened (#230), not every one whose time has passed
   const [sessRow] = await db
     .select({ count: count() })
     .from(sessions)
-    .where(and(eq(sessions.menteeId, userId), eq(sessions.status, "completed")));
+    .where(and(eq(sessions.menteeId, userId), isHeldSession()));
 
   const goalRows = await db
     .select({
