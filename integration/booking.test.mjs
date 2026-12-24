@@ -11,7 +11,7 @@ configureTestDatabase();
 const { db, closeDb } = await import("../src/lib/db/index.ts");
 const { users, sessions, availability } = await import("../src/lib/db/schema.ts");
 const { sql, eq } = await import("drizzle-orm");
-const { bookSlot } = await import("../src/core/booking/queries.ts");
+const { bookSlot, getLastSessionByMentor } = await import("../src/core/booking/queries.ts");
 
 // Every day 09:00–17:00 UTC, 30-minute sessions
 const WINDOWS = [0, 1, 2, 3, 4, 5, 6].map((d) => ({
@@ -89,5 +89,30 @@ describe("bookSlot", () => {
     assert.equal(results.filter((r) => r.ok).length, 1);
     assert.equal(results.filter((r) => !r.ok && r.reason === "taken").length, 2);
     assert.equal((await db.select().from(sessions)).length, 1);
+  });
+});
+
+describe("getLastSessionByMentor (#213)", () => {
+  const at = (hoursFromNow) => new Date(Date.now() + hoursFromNow * 3_600_000);
+  const add = (id, status, startHours) =>
+    db.insert(sessions).values({ id, mentorId: "mentor", menteeId: "a", status, startsAt: at(startHours), endsAt: at(startHours + 0.5) });
+
+  it("ignores a confirmed session that hasn't happened yet", async () => {
+    await add("future", "confirmed", 48);
+    assert.deepEqual(await getLastSessionByMentor("a"), {});
+  });
+
+  it("returns the latest ended session, not a later upcoming one", async () => {
+    await add("old", "completed", -24 * 10);
+    await add("recent", "confirmed", -24 * 2);
+    await add("future", "confirmed", 48);
+    const [recent] = await db.select().from(sessions).where(eq(sessions.id, "recent"));
+    assert.deepEqual(await getLastSessionByMentor("a"), { mentor: recent.endsAt.toISOString() });
+  });
+
+  it("skips cancelled and requested sessions", async () => {
+    await add("c", "cancelled", -24);
+    await add("r", "requested", -24);
+    assert.deepEqual(await getLastSessionByMentor("a"), {});
   });
 });
