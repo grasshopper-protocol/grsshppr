@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { createSession, getSessionsForUser } from "@/core/booking/queries";
+import { bookSlot, getSessionsForUser } from "@/core/booking/queries";
 import { getProfileByUserId, getUserTimeZone } from "@/core/profiles/queries";
 import { z } from "zod";
 import { safeJson, rateLimit } from "@/lib/api-utils";
@@ -63,12 +63,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid time range" }, { status: 400 });
   }
 
-  const booked = await createSession({
+  // The API is the trust boundary: re-check the slot the form offered (#193)
+  const result = await bookSlot({
     mentorId,
     menteeId: session.user.id,
     startsAt: start,
     endsAt: end,
   });
+  if (!result.ok) {
+    return result.reason === "taken"
+      ? NextResponse.json({ error: "That time was just booked. Please pick another." }, { status: 409 })
+      : NextResponse.json({ error: "That time isn't one the mentor offers." }, { status: 400 });
+  }
+  const booked = result.session;
 
   // Link goals to session (if any selected)
   if (goalIds && goalIds.length > 0) {

@@ -1,7 +1,7 @@
 /**
  * The calendar sync queue against a real Postgres (RFC-0012 §5): enqueue in
  * the status-change transaction, one row per pair, SKIP LOCKED claims with a
- * lease, parking, cascades, and the account-deletion hook.
+ * lock (ADR-0022), parking, cascades, and the account-deletion hook.
  */
 
 import { describe, it, beforeEach, after } from "node:test";
@@ -85,6 +85,69 @@ describe("calendar sync queue", () => {
     assert.equal(ids.length, 12, "all 12 due rows claimed once");
     assert.equal(new Set(ids).size, 12, "no row claimed twice");
     assert.equal((await claim()).length, 0, "leased rows aren't due again");
+  });
+
+  // #194 / ADR-0022: "due" and "being worked" are separate, so a re-queue mid-sync
+  // can't hand the same pair to a second drain, and the re-queued work still runs.
+  describe("a re-queue while a row is being synced (#194)", () => {
+    const enqueue = () => q.enqueueSessionSync(db, { id: "s1", mentorId: "m", menteeId: "e" });
+    const claim = () => q.claimDueOutbox({ limit: 10, maxAttempts: 5, leaseMs: 60_000 });
+    beforeEach(async () => {
+      await db.insert(calendarConnections).values(connection("cm", "m"));
+      await enqueue();
+    });
+
+    it("keeps the row locked, so a second drain can't claim it", async () => {
+      const [held] = await claim();
+      assert.ok(held, "first drain claims the row");
+      await enqueue(); // e.g. the session is cancelled while its create is in flight
+      assert.equal((await claim()).length, 0, "the re-queued row stays with the drain holding it");
+    });
+
+    it("the holder doesn't delete re-queued work: it unlocks, and the row runs again", async () => {
+      const [held] = await claim();
+      await enqueue();
+      await q.completeOutbox(held);
+      const [row] = await outbox();
+      assert.ok(row, "the newer request survives");
+      assert.equal(row.lockedUntil, null);
+      const [again] = await claim();
+      assert.equal(again?.id, held.id, "and is claimable straight away");
+    });
+
+    it("a failure or release after a re-queue also just unlocks", async () => {
+      const [held] = await claim();
+      await enqueue();
+      await q.failOutbox(held, { attempts: 1, nextAttemptAt: new Date(Date.now() + 9e6), errorClass: "transient", maxAttempts: 5 });
+      let [row] = await outbox();
+      assert.equal(row.attempts, 0, "the failure isn't recorded against the newer request");
+      assert.equal(row.lockedUntil, null);
+
+      const [held2] = await claim();
+      await enqueue();
+      await q.releaseOutbox(held2, "auth");
+      [row] = await outbox();
+      assert.equal(row.lastError, null);
+      assert.equal(row.lockedUntil, null);
+      assert.equal((await claim()).length, 1);
+    });
+
+    it("without a re-queue, finishing deletes the row and failing unlocks it for later", async () => {
+      const [held] = await claim();
+      await q.failOutbox(held, { attempts: 1, nextAttemptAt: new Date(Date.now() - 1000), errorClass: "transient", maxAttempts: 5 });
+      const [row] = await outbox();
+      assert.equal(row.attempts, 1);
+      assert.equal(row.lockedUntil, null);
+      const [retry] = await claim();
+      await q.completeOutbox(retry);
+      assert.equal((await outbox()).length, 0);
+    });
+
+    it("a crashed drain's lock expires, and the row is claimed again", async () => {
+      await q.claimDueOutbox({ limit: 10, maxAttempts: 5, leaseMs: 60_000 });
+      const later = new Date(Date.now() + 61_000);
+      assert.equal((await q.claimDueOutbox({ limit: 10, maxAttempts: 5, leaseMs: 60_000, now: later })).length, 1);
+    });
   });
 
   it("parks a row after its attempts are used up, and completes by deleting", async () => {
