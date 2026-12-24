@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Star } from "@phosphor-icons/react";
 import type { Session } from "@/types";
+import { Button } from "@/components/ui/button";
 
 const RATINGS = [1, 2, 3, 4, 5];
 
@@ -12,8 +13,8 @@ export function FeedbackPrompt({
   partner,
   saidHeld = false,
 }: {
-  session: Session;
-  partner: { name: string; image: string | null };
+  session: Session & { mentorId: string };
+  partner: { id: string; name: string; image: string | null };
   /** They already answered "Yes, it happened": go straight to the rating (#230). */
   saidHeld?: boolean;
 }) {
@@ -30,11 +31,21 @@ export function FeedbackPrompt({
   const [error, setError] = useState<string | null>(null);
   const starRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const thanksRef = useRef<HTMLParagraphElement>(null);
+  const rateRef = useRef<HTMLParagraphElement>(null);
+  // Set when they answer Yes here (not when they arrive already having said Yes),
+  // so focus follows them to the rating question instead of being lost.
+  const [answeredYes, setAnsweredYes] = useState(false);
 
   // Move keyboard focus to the confirmation so it's announced and not lost.
   useEffect(() => {
     if (sent || step === "not_held") thanksRef.current?.focus();
   }, [sent, step]);
+
+  // After "Yes, it happened", the buttons that had focus are gone: move it to
+  // the rating question (#230).
+  useEffect(() => {
+    if (answeredYes && step === "rate") rateRef.current?.focus();
+  }, [answeredYes, step]);
 
   if (dismissed) return null;
 
@@ -51,6 +62,7 @@ export function FeedbackPrompt({
       if (res.status === 409) {
         router.refresh();
       } else if (res.ok) {
+        setAnsweredYes(held);
         setStep(held ? "rate" : "not_held");
       } else if (res.status < 500) {
         const body = await res.json().catch(() => null);
@@ -138,37 +150,34 @@ export function FeedbackPrompt({
   }
 
   if (step === "ask") {
+    const askId = `outcome-q-${session.id}`;
+    // The partner is the mentor when the viewer is the mentee.
+    const viewerIsMentee = partner.id === session.mentorId;
     return (
-      <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
-        <p className="text-sm font-medium">
+      <div className="rounded-lg border border-border p-4">
+        <p id={askId} className="text-sm font-medium">
           Did your session with {partner.name} on {dateStr} happen?
         </p>
+        {viewerIsMentee && (
+          <p className="mt-1 text-sm text-muted-foreground">
+            Only Grsshppr sees your answer. It doesn&apos;t change anything on {partner.name}&apos;s profile.
+          </p>
+        )}
         {error && (
           <p role="alert" className="mt-2 text-sm text-destructive">
             {error}
           </p>
         )}
-        <div className="mt-3 flex gap-2">
-          <button
-            onClick={() => answer(true)}
-            disabled={loading}
-            className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-          >
+        <div role="group" aria-labelledby={askId} className="mt-3 flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => answer(true)} disabled={loading}>
             Yes, it happened
-          </button>
-          <button
-            onClick={() => answer(false)}
-            disabled={loading}
-            className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted disabled:opacity-50"
-          >
+          </Button>
+          <Button variant="outline" onClick={() => answer(false)} disabled={loading}>
             No, it didn&apos;t
-          </button>
-          <button
-            onClick={() => setDismissed(true)}
-            className="text-sm text-muted-foreground hover:text-foreground"
-          >
+          </Button>
+          <Button variant="ghost" onClick={() => setDismissed(true)}>
             Not now
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -197,7 +206,7 @@ export function FeedbackPrompt({
 
   return (
     <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
-      <p id={questionId} className="text-sm font-medium">
+      <p id={questionId} ref={rateRef} tabIndex={-1} className="text-sm font-medium outline-none">
         How was your session with {partner.name} on {dateStr}?
       </p>
       <div

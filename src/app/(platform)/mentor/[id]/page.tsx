@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { getProfileWithUser } from "@/core/profiles/queries";
-import { getHeldSessionCount, getActiveSessionBetween } from "@/core/booking/queries";
+import { getPublicHeldSessionCount, getActiveSessionBetween } from "@/core/booking/queries";
 import { getCompletedGoalCountForMentor } from "@/modules/goals/queries";
 import { getGoalsForUser } from "@/modules/goals/queries";
 import { auth } from "@/lib/auth";
@@ -97,7 +97,7 @@ export default async function MentorProfilePage({
   const isLoggedIn = !!session;
 
   const { profile, user } = data;
-  const sessionsHeld = await getHeldSessionCount(profile.userId);
+  const sessionsHeld = await getPublicHeldSessionCount(profile.userId);
   const goalsAchieved = await getCompletedGoalCountForMentor(profile.userId);
   const activeSession = isLoggedIn
     ? await getActiveSessionBetween(session.user.id, profile.userId)

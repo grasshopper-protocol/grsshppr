@@ -1,6 +1,6 @@
 import { eq, and, or, ilike, sql, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { profiles, users, sessions, availability, goals } from "@/lib/db/schema";
+import { profiles, users, sessions, availability, goals, notifications } from "@/lib/db/schema";
 import { slugify, nextAvailableSlug } from "@/lib/slug";
 import {
   ACCOUNT_DELETED_REASON,
@@ -9,7 +9,7 @@ import {
   planSessionsOnAccountDeletion,
 } from "@/lib/account-deletion";
 import { createNotification, resolveNotification } from "@/core/notifications/queries";
-import { deleteFeedbackPrompts, lockPrompt } from "@/core/booking/feedback-prompts";
+import { lockPrompt } from "@/core/booking/feedback-prompts";
 import { promptKey } from "@/lib/feedback-prompts";
 
 // Collision ceiling: linear scan with LIKE prefix. Fine for <10k profiles.
@@ -169,9 +169,14 @@ export async function deleteProfile(
     // and the feedback this user left.
     await tx.delete(users).where(eq(users.id, userId));
 
-    // No one can rate a deleted user, and their name shouldn't outlive them in
-    // the partners' notifications: delete those feedback prompts.
-    await deleteFeedbackPrompts(userSessions.map((s) => s.id), tx);
+    // The leaver's name shouldn't outlive them in their partners' notifications
+    // (feedback prompts, "Confirm or decline session with …", request-expired
+    // notes, #230): delete every notification about these sessions. The prompt
+    // locks above keep a feedback claim from re-creating one before we commit.
+    const sessionIds = userSessions.map((s) => s.id);
+    if (sessionIds.length > 0) {
+      await tx.delete(notifications).where(inArray(notifications.resourceId, sessionIds));
+    }
 
     return plan;
   });

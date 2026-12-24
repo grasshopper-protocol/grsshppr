@@ -1,29 +1,28 @@
 /**
  * Prints the #230 baseline: aggregate counts only, no names, ids or emails.
- * Read-only. Run against production with its DATABASE_URL:
+ * With fewer than 3 mentors, figures that could point at one mentor print as
+ * "suppressed" (baselineTable()). Read-only. Run against production with its
+ * DATABASE_URL:
  *   pnpm metrics:baseline
+ *   pnpm metrics:baseline --since=2026-11-01   # sessions starting on/after that UTC date
  */
 import { getBaseline } from "../src/core/metrics/baseline";
+import { baselineTable, parseSinceArg } from "../src/lib/session-outcomes";
 import { closeDb } from "../src/lib/db";
 
-const b = await getBaseline();
-const pct = (n: number | null) => (n === null ? "n/a" : `${n}%`);
-const num = (n: number | null) => (n === null ? "n/a" : String(n));
+// No top-level await: tsx runs this file as CommonJS.
+async function main() {
+  const since = parseSinceArg(process.argv.slice(2));
+  const b = await getBaseline({ since });
 
-console.log(`| Metric | Value |
-|---|---|
-| Requests | ${b.requests} |
-| Answered by the mentor (confirmed, completed or cancelled) | ${b.answered} |
-| Expired unanswered | ${b.expired} |
-| Answer rate (answered ÷ answered + expired) | ${pct(b.answerRate)} |
-| Still waiting | ${b.stillWaiting} |
-| Completed (time passed) | ${b.completed} |
-| Held | ${b.held} |
-| Not held | ${b.notHeld} |
-| Unknown (nobody answered) | ${b.unknown} |
-| Pairs with 2+ held sessions | ${b.pairsWith2PlusHeld} |
-| Active mentors (1+ held) | ${b.activeMentors} |
-| Avg held sessions per active mentor | ${num(b.avgHeldPerActiveMentor)} |
-| Avg held sessions per pair | ${num(b.avgHeldPerPair)} |`);
+  if (since) console.log(`Sessions starting on or after ${since.toISOString().slice(0, 10)} (UTC)\n`);
+  console.log("| Metric | Value |\n|---|---|");
+  for (const [label, value] of baselineTable(b)) console.log(`| ${label} | ${value} |`);
+}
 
-await closeDb();
+main()
+  .catch((err) => {
+    console.error(err instanceof Error ? err.message : err);
+    process.exitCode = 1;
+  })
+  .finally(() => closeDb());

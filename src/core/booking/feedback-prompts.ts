@@ -238,16 +238,3 @@ export async function closeFeedbackPrompts(
     .returning({ id: notifications.id });
   return closed.length;
 }
-
-/**
- * Delete the feedback prompts for these sessions — used when a participant
- * deletes their account, so their name doesn't outlive them in the partner's
- * notifications (ADR-0016). The claim re-checks for deleted users, so nothing
- * is re-issued.
- */
-export async function deleteFeedbackPrompts(sessionIds: string[], executor: Executor = db) {
-  if (sessionIds.length === 0) return;
-  await executor
-    .delete(notifications)
-    .where(and(eq(notifications.type, FEEDBACK_PROMPT_TYPE), inArray(notifications.resourceId, sessionIds)));
-}

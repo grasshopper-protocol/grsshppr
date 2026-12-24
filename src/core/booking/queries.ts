@@ -151,12 +151,25 @@ export function isHeldSession(): SQL {
       or exists (select 1 from ${sessionFeedback} where ${sessionFeedback.sessionId} = ${sessions.id})))`;
 }
 
-/** Sessions a mentor has held, as shown on their public profile (#230). */
-export async function getHeldSessionCount(userId: string) {
+/**
+ * The public count's rule (#230): a completed session the MENTOR said Yes to or
+ * rated, and didn't say No to. The mentee's answers are ignored, so their
+ * private "No" never moves the mentor's public number. publicHeld() in
+ * src/lib/session-outcomes.ts is the same rule.
+ */
+export function isPublicHeldSession(): SQL {
+  return sql`(${sessions.status} = 'completed'
+    and not exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.userId} = ${sessions.mentorId} and ${sessionOutcomes.held} = false)
+    and (exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.userId} = ${sessions.mentorId} and ${sessionOutcomes.held} = true)
+      or exists (select 1 from ${sessionFeedback} where ${sessionFeedback.sessionId} = ${sessions.id} and ${sessionFeedback.userId} = ${sessions.mentorId})))`;
+}
+
+/** "N sessions held" on a mentor's public profile: the mentor's own answers only (#230). */
+export async function getPublicHeldSessionCount(mentorId: string) {
   const [row] = await db
     .select({ count: count() })
     .from(sessions)
-    .where(and(eq(sessions.mentorId, userId), isHeldSession()));
+    .where(and(eq(sessions.mentorId, mentorId), isPublicHeldSession()));
   return row?.count ?? 0;
 }
 
@@ -212,19 +225,29 @@ export async function getSessionsNeedingFeedback(userId: string) {
   return enriched;
 }
 
-// Pass a transaction to change the status atomically with other writes
-// (e.g. queueing calendar sync, RFC-0012 §5).
+type SessionStatus = (typeof sessions.$inferSelect)["status"];
+
+/**
+ * Move a session from one status to another. The update only applies while
+ * the session is still in `from`, so a change that raced another one (a
+ * confirm against the expiry job, two tabs, two clicks) loses cleanly instead
+ * of overwriting it: the caller gets undefined back and should tell the user
+ * the request already changed (#230).
+ *
+ * Pass a transaction to change the status atomically with other writes
+ * (e.g. queueing calendar sync, RFC-0012 §5).
+ */
 export async function updateSessionStatus(
   id: string,
-  status: "confirmed" | "completed" | "cancelled",
+  { from, to }: { from: SessionStatus; to: "confirmed" | "completed" | "cancelled" },
   cancelReason?: string,
   executor: Pick<typeof db, "update"> = db
 ) {
   const [updated] = await executor
     .update(sessions)
     // A cancelled session's video call is over: drop the link (RFC-0012 §5).
-    .set({ status, ...(status === "cancelled" ? { videoUrl: null, ...(cancelReason ? { cancelReason } : {}) } : {}) })
-    .where(eq(sessions.id, id))
+    .set({ status: to, ...(to === "cancelled" ? { videoUrl: null, ...(cancelReason ? { cancelReason } : {}) } : {}) })
+    .where(and(eq(sessions.id, id), eq(sessions.status, from)))
     .returning();
   return updated;
 }
