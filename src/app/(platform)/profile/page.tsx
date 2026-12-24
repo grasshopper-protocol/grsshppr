@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { VIDEO_URL_MAX_LENGTH } from "@/lib/video-link";
 import { X, LinkSimple, ArrowSquareOut } from "@phosphor-icons/react";
 
 export default function ProfilePage() {
@@ -24,6 +25,10 @@ export default function ProfilePage() {
   const [linkInput, setLinkInput] = useState("");
   const [experienceYears, setExperienceYears] = useState("");
   const [available, setAvailable] = useState(false);
+  const [videoUrl, setVideoUrl] = useState("");
+  const [videoUrlError, setVideoUrlError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const videoUrlRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetch("/api/profile")
@@ -38,6 +43,7 @@ export default function ProfilePage() {
           setLinks(profile.links ?? []);
           setExperienceYears(profile.experienceYears?.toString() ?? "");
           setAvailable(profile.available);
+          setVideoUrl(profile.videoUrl ?? "");
         }
       })
       .finally(() => setLoading(false));
@@ -56,6 +62,8 @@ export default function ProfilePage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
+    setVideoUrlError(null);
+    setFormError(null);
 
     const res = await fetch("/api/profile", {
       method: "POST",
@@ -68,11 +76,20 @@ export default function ProfilePage() {
         links: links,
         experienceYears: experienceYears ? parseInt(experienceYears) : undefined,
         available,
+        ...(role === "mentor" ? { videoUrl: videoUrl.trim() || null } : {}),
       }),
-    });
+    }).catch(() => null);
 
-    if (res.ok) {
+    if (res?.ok) {
       router.push("/dashboard");
+    } else {
+      const body = await res?.json().catch(() => null);
+      if (body?.field === "videoUrl" && typeof body.error === "string") {
+        setVideoUrlError(body.error);
+        videoUrlRef.current?.focus();
+      } else {
+        setFormError("Couldn't save your profile. Try again.");
+      }
     }
     setSaving(false);
   }
@@ -111,7 +128,8 @@ export default function ProfilePage() {
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+      {/* noValidate: our own messages (below) replace the browser's bubbles. */}
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
         <div className="space-y-1.5">
           <Label htmlFor="headline">Headline</Label>
           <Input
@@ -222,6 +240,34 @@ export default function ProfilePage() {
         {role === "mentor" && (
           <>
             <div className="space-y-1.5">
+              <Label htmlFor="video-url">Your video link</Label>
+              <Input
+                ref={videoUrlRef}
+                id="video-url"
+                type="url"
+                inputMode="url"
+                value={videoUrl}
+                onChange={(e) => {
+                  setVideoUrl(e.target.value);
+                  setVideoUrlError(null);
+                }}
+                placeholder="https://zoom.us/j/…"
+                maxLength={VIDEO_URL_MAX_LENGTH}
+                aria-invalid={videoUrlError ? true : undefined}
+                aria-describedby={videoUrlError ? "video-url-hint video-url-error" : "video-url-hint"}
+              />
+              <p id="video-url-hint" className="text-xs text-muted-foreground">
+                Shared with each mentee once you confirm. Never shown on your profile. You&apos;ll use one link for
+                everyone, so turn on a waiting room.
+              </p>
+              {videoUrlError && (
+                <p id="video-url-error" role="alert" className="text-xs text-destructive-text">
+                  {videoUrlError}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
               <Label htmlFor="experience">Years of experience</Label>
               <Input
                 id="experience"
@@ -246,6 +292,12 @@ export default function ProfilePage() {
               </Label>
             </div>
           </>
+        )}
+
+        {formError && (
+          <p role="alert" className="text-sm text-destructive-text">
+            {formError}
+          </p>
         )}
 
         <Button type="submit" disabled={saving}>

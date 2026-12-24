@@ -19,11 +19,11 @@ Object.assign(process.env, {
   CALENDAR_TOKEN_ENC_KEY: randomBytes(32).toString("base64"),
 });
 const { db, closeDb } = await import("../src/lib/db/index.ts");
-const { users, sessions, calendarConnections, calendarOutbox, calendarEventLinks, notifications } = await import("../src/lib/db/schema.ts");
+const { users, sessions, profiles, calendarConnections, calendarOutbox, calendarEventLinks, notifications } = await import("../src/lib/db/schema.ts");
 const { sql, eq } = await import("drizzle-orm");
 const { drainCalendar } = await import("../src/modules/calendar/drain.ts");
 const { saveConnection, disconnectGoogle, sessionsInGoogleCalendar, shouldOfferCalendarConnect } = await import("../src/modules/calendar/connection-queries.ts");
-const { updateSessionStatus } = await import("../src/core/booking/queries.ts");
+const { updateSessionStatus, applyMentorVideoLink } = await import("../src/core/booking/queries.ts");
 const { getCalendarConfig } = await import("../src/modules/calendar/runtime.ts");
 const q = await import("../src/modules/calendar/sync-queries.ts");
 const { googleEventId } = await import("../src/lib/calendar/sync.ts");
@@ -57,6 +57,39 @@ describe("calendar drain", () => {
     google.failNext.length = 0;
     await seedUsers(db, users, [{ id: "m", name: "Morgan", email: "m@example.test" }, { id: "e", name: "Emery", email: "e@example.test" }]);
     await db.insert(sessions).values(sessionRow("s1", "m", "e", "requested", -48));
+  });
+
+  it("a mentor with their own video link gets no Meet: both events carry their link (ADR-0026)", async () => {
+    const own = "https://zoom.us/j/123";
+    await db.insert(profiles).values({ id: "p-m", userId: "m", role: "mentor", slug: "m", videoUrl: own });
+    await connect("m");
+    await connect("e");
+    await db.transaction(async (tx) => {
+      await updateSessionStatus("s1", { from: "requested", to: "confirmed" }, undefined, tx);
+      await q.enqueueSessionSync(tx, { id: "s1", mentorId: "m", menteeId: "e" });
+    });
+    await drainCalendar({ sessionId: "s1" });
+
+    assert.equal((await session()).videoUrl, own);
+    const events = [...calendar("m"), ...calendar("e")];
+    assert.equal(events.length, 2);
+    for (const ev of events) {
+      assert.equal(ev.hangoutLink, undefined, "no Meet created");
+      assert.equal(ev.location, own);
+    }
+  });
+
+  it("a link set after confirming replaces nothing: it fills a session with no link before its Meet is made", async () => {
+    await connect("m");
+    await setStatus("confirmed");
+    const own = "https://meet.jit.si/room";
+    await db.transaction(async (tx) => {
+      const changed = await applyMentorVideoLink(tx, "m", { previous: null, next: own });
+      for (const s of changed) await q.enqueueSessionSync(tx, s);
+    });
+    await drainCalendar({ sessionId: "s1" });
+    assert.equal((await session()).videoUrl, own);
+    assert.equal(calendar("m")[0].hangoutLink, undefined, "no Meet created");
   });
 
   it("confirming creates a private event on each calendar, with one Meet on the mentor's, shared to both", async () => {
