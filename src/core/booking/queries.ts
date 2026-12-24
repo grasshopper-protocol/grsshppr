@@ -1,21 +1,58 @@
-import { eq, or, and, desc, count, gt, lte, ne, notInArray } from "drizzle-orm";
+import { eq, or, and, desc, count, gt, lt, lte, ne, inArray, notInArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { sessions, users, sessionFeedback, profiles } from "@/lib/db/schema";
+import { sessions, users, sessionFeedback, profiles, availability } from "@/lib/db/schema";
 import { DELETED_USER } from "@/lib/account-deletion";
 import { FEEDBACK_WINDOW_MS } from "@/lib/feedback-prompts";
+import { SLOT_HOLDING_STATUSES, isOfferedSlot } from "@/lib/booking-dates";
 
-export async function createSession(data: {
+export type BookSlotResult =
+  | { ok: true; session: typeof sessions.$inferSelect }
+  | { ok: false; reason: "not_offered" | "taken" };
+
+/**
+ * Book a slot, re-checking on the server what the booking form offered (#193):
+ * the slot must be one of the mentor's offered slots (inside a window, at their
+ * session length), and must not overlap a session that holds the mentor's time.
+ *
+ * Check and insert run under a per-mentor advisory lock, so two mentees booking
+ * the same slot at once can't both succeed: the second sees the first's row.
+ */
+export async function bookSlot(data: {
   mentorId: string;
   menteeId: string;
   startsAt: Date;
   endsAt: Date;
-}) {
-  const id = crypto.randomUUID();
-  const [session] = await db
-    .insert(sessions)
-    .values({ id, ...data })
-    .returning();
-  return session;
+}): Promise<BookSlotResult> {
+  const windows = await db.select().from(availability).where(eq(availability.userId, data.mentorId));
+  if (windows.length === 0) return { ok: false, reason: "not_offered" };
+  // One timezone and session length per mentor, as the availability API reads them
+  const { timezone, sessionDuration } = windows[0];
+  if (!isOfferedSlot(data.startsAt, data.endsAt, windows, sessionDuration, timezone)) {
+    return { ok: false, reason: "not_offered" };
+  }
+
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`booking:${data.mentorId}`}))`);
+    const [clash] = await tx
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(
+        and(
+          eq(sessions.mentorId, data.mentorId),
+          inArray(sessions.status, [...SLOT_HOLDING_STATUSES]),
+          lt(sessions.startsAt, data.endsAt),
+          gt(sessions.endsAt, data.startsAt)
+        )
+      )
+      .limit(1);
+    if (clash) return { ok: false as const, reason: "taken" as const };
+
+    const [session] = await tx
+      .insert(sessions)
+      .values({ id: crypto.randomUUID(), ...data })
+      .returning();
+    return { ok: true as const, session };
+  });
 }
 
 export async function getSessionById(id: string) {
