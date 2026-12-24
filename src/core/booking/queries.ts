@@ -222,8 +222,12 @@ export async function getMentorsForMentee(menteeId: string) {
   return rows;
 }
 
-/** Last completed/confirmed session date per mentor for a mentee */
-export async function getLastSessionByMentor(menteeId: string) {
+/**
+ * When the mentee last met each mentor: the end of their latest completed or
+ * confirmed session that has already ended. An upcoming session isn't a "last
+ * session" (#213: it showed as "-2d ago").
+ */
+export async function getLastSessionByMentor(menteeId: string, now = new Date()) {
   const rows = await db
     .selectDistinctOn([sessions.mentorId], {
       mentorId: sessions.mentorId,
@@ -233,7 +237,8 @@ export async function getLastSessionByMentor(menteeId: string) {
     .where(
       and(
         eq(sessions.menteeId, menteeId),
-        or(eq(sessions.status, "completed"), eq(sessions.status, "confirmed"))
+        or(eq(sessions.status, "completed"), eq(sessions.status, "confirmed")),
+        lte(sessions.endsAt, now)
       )
     )
     .orderBy(sessions.mentorId, desc(sessions.endsAt));
