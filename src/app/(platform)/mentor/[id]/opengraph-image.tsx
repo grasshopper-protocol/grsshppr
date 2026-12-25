@@ -62,7 +62,6 @@ export default async function OGImage({
         {/* Top: avatar + name */}
         <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
           {user.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={user.image}
               alt=""

@@ -446,9 +446,11 @@ async function MenteeDashboard({
           <div className="mt-3 space-y-2">
             {mentors.map((m) => {
               const lastDate = lastSessionMap[m.mentorId];
-              const daysSince = lastDate
-                ? Math.round((Date.now() - new Date(lastDate).getTime()) / 86_400_000)
-                : null;
+              // Server component: renders once per request, so there is no re-render for
+              // Date.now() to make unstable (react-hooks/purity guards client renders).
+              // eslint-disable-next-line react-hooks/purity
+              const ageMs = lastDate ? Date.now() - new Date(lastDate).getTime() : null;
+              const daysSince = ageMs === null ? null : Math.round(ageMs / 86_400_000);
               const initials = m.name
                 .split(" ")
                 .map((n) => n[0])

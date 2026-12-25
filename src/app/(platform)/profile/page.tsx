@@ -140,7 +140,7 @@ export default function ProfilePage() {
             maxLength={100}
           />
           <p className="text-xs text-muted-foreground">
-            Your role, title, or what you're known for
+            Your role, title, or what you&apos;re known for
           </p>
         </div>
 
