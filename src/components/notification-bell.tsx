@@ -47,11 +47,11 @@ export function NotificationBell() {
     <DropdownMenu onOpenChange={(open) => open && load()}>
       <DropdownMenuTrigger
         aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
-        className="relative rounded-full p-1.5 text-muted-foreground transition-colors hover:text-foreground outline-none ring-ring focus-visible:ring-2"
+        className="relative rounded-full p-1.5 text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Bell size={18} />
         {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground">
+          <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}

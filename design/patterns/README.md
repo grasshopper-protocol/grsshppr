@@ -28,7 +28,11 @@ brand or status color — change a token, every component follows.
   `-foreground` is only for the solid base — see
   [ADR-0013](../../decisions/ADR-0013-status-text-tokens.md).
   Reuse the same `focus-visible:ring-ring/50` + `focus-visible:ring-3` focus
-  pattern across inputs and buttons.
+  pattern across inputs and buttons. A hand-rolled control outside the
+  primitives keeps the global `:focus-visible` outline, or — if it sets
+  `outline-none` — replaces it with `focus-visible:ring-2 focus-visible:ring-ring`
+  (icon triggers in the header, star rating). A raw text field uses the
+  input pattern above. Never `focus:outline-none` without a `focus-visible` ring.
 - **Accessibility is non-negotiable.** Every interactive primitive carries a
   visible `focus-visible` ring and honors `disabled` / `aria-invalid`.
 
