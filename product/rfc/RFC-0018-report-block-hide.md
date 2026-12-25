@@ -15,8 +15,8 @@ Add three basic safety tools:
 2. **Block:** either person can block the other. After that, neither can book
    the other or see the other's profile, and requests between them are
    cancelled.
-3. **Hide:** the operator can hide a profile, which takes it off Explore and
-   stops new bookings.
+3. **Hide:** the operator can hide a person. A hidden mentor is taken off
+   Explore and can't be booked; a hidden mentee can't book anyone.
 
 The change needs two new tables (`reports`, `blocks`), one new profile column
 (`hidden_at`), a Privacy Policy update and a small Terms update.
@@ -62,8 +62,10 @@ updates in v1.
 - A row goes into `reports`.
 - The operator gets one email with the reason, the details, both profile
   links and the session link if there is one. The email goes to
-  `OPERATOR_EMAIL` (a new environment variable), falling back to the legal
-  contact address.
+  `OPERATOR_EMAIL`, a new environment variable. In production it's a
+  **dedicated safety inbox**, separate from the legal contact, so reports
+  don't get buried and the inbox can be handed over on its own later. A
+  self-hosted copy without it set falls back to the legal contact address.
 - **The reported person is not told.** Telling them could put the reporter at
   risk.
 - **Limit:** 5 reports per reporter per 24 hours, to stop the form being used
@@ -92,22 +94,30 @@ removes it.
 
 ### 3. Hide (operator only)
 
-v1 has **no admin screen**. The operator hides or unhides a profile with a
-script run against production:
+v1 has **no admin screen**. The operator hides or unhides a person, mentor
+or mentee, with a script run against production:
 
 ```
 pnpm ops:hide <profile-slug> [--cancel-upcoming] [--note "<why>"]
 pnpm ops:unhide <profile-slug>
 ```
 
-A hidden profile:
+A hidden person:
 
-- returns "not found" to everyone except its owner, and isn't in Explore;
-- can't receive new bookings;
-- keeps its upcoming sessions unless `--cancel-upcoming` is passed;
-- shows its owner a banner: "Your profile is hidden while we look into a
-  report. We'll email you." The Terms already promise to say why "unless
-  doing so would be unsafe or unlawful". The operator emails them by hand.
+- **as a mentor,** their profile returns "not found" to everyone but them, it
+  isn't in Explore, and it can't be booked;
+- **as a mentee,** they can't request a session with anyone. The booking API
+  refuses with "Your account can't book sessions right now. We've emailed
+  you.";
+- keeps their upcoming sessions unless `--cancel-upcoming` is passed, so a
+  mistaken or precautionary hide costs nothing. The operator cancels when a
+  report is serious;
+- sees a banner: "Your account is paused while we look into a report. We'll
+  email you." The Terms already promise to say why "unless doing so would be
+  unsafe or unlawful". The operator emails them by hand.
+
+Every user has a profile row, mentees included, so one `hidden_at` column
+covers both.
 
 The script also marks the report it acted on (`--report <id>`) as actioned,
 so we have a record.
@@ -172,8 +182,8 @@ that doesn't exist yet. The wording to add:
 - **How long we keep it:** "We keep a report for 12 months after we've dealt
   with it, even if you or the person you reported delete your account. Blocks
   are deleted when either of you deletes your account."
-- **Terms, Suspension:** add "We may hide your profile while we look into a
-  report."
+- **Terms, Suspension:** add "We may pause your account, so your profile is
+  hidden and you can't book or be booked, while we look into a report."
 
 ## Alternatives considered
 
@@ -205,24 +215,30 @@ that doesn't exist yet. The wording to add:
   refused like any unavailable mentor.
 - **Abuse of the report form** to harass someone through the operator is
   limited by the rate limit and by a person deciding.
-- **Legal:** keeping reports after deletion is a retention choice that a
-  lawyer should confirm under Singapore's PDPA (and GDPR for EU users). It's
-  listed below.
+- **Legal:** keeping reports after deletion is a retention choice. We ship
+  with 12 months and ask the lawyer to confirm it, under Singapore's PDPA and
+  GDPR for EU users, as part of the Privacy Policy review already planned. If
+  they ask for less, it's one constant and one sentence in the policy.
 - **Cost:** 2 tables, 1 column, 3 small API routes, 2 dialogs, a Settings list
   and a script. Roughly the size of #230.
 
+## Decisions on the open questions
+
+Settled with natos on 2026-12-25:
+
+1. **Retention:** 12 months after a report is resolved, kept even if either
+   person deletes their account. The lawyer confirms it in the planned policy
+   review; it doesn't block shipping.
+2. **Operator inbox:** a separate safety inbox, set as `OPERATOR_EMAIL` in
+   production. It's not the legal contact.
+3. **Upcoming sessions on hide:** kept by default. `--cancel-upcoming` cancels
+   them.
+4. **Mentees:** hide covers them too. A hidden mentee can't book anyone, using
+   the same `hidden_at` column.
+
 ## Open questions
 
-1. **Retention:** is 12 months after resolution right? Should a report about
-   a deleted account be kept at all? (Lawyer.)
-2. **Operator inbox:** should `OPERATOR_EMAIL` be the same address as the legal
-   contact, or a separate one?
-3. **Upcoming sessions on hide:** should hiding cancel them by default, rather
-   than with `--cancel-upcoming`? The proposal keeps them, so a mistaken hide
-   costs less.
-4. **Mentees:** a mentee has no public profile to hide. Should "hide" also
-   stop a mentee from booking anyone (a suspend)? The proposal leaves that to
-   account removal for v1.
+None left for acceptance.
 
 ## Outcome
 
