@@ -19,7 +19,7 @@ Existing mentoring platforms are either overwhelming (38K+ unvetted mentors), ex
 Browse mentors by expertise, experience level, and availability. Profiles are minimal: who you are, what you know, when you're free.
 
 ### 2. Session Booking + Shared Notes
-Book 1:1 sessions with a mentor. Each session has collaborative notes that persist — creating continuity across conversations.
+Book 1:1 sessions with a mentor. Each session has collaborative notes that persist — creating continuity across conversations. Every session page also lists your other sessions with the same person — date, linked goals and the start of their notes — so either of you can pick up where you left off (#225).
 
 ### 3. Goal-based Progress Tracking *(opt-in module)*
 Mentees define goals. Sessions link to goals. Progress is visible over time. This turns one-off calls into a journey.

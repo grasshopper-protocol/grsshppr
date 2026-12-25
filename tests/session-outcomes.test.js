@@ -16,6 +16,8 @@ import {
   SUPPRESSED,
   baselineTable,
   heldState,
+  historyLabel,
+  notePreview,
   isRequestExpired,
   parseSinceArg,
   publicHeld,
@@ -297,5 +299,35 @@ describe("parseSinceArg", () => {
     for (const bad of ["--since", "--since=", "--since=2026-13-01", "--since=2026-02-30", "--since=1 Nov", "--since=2026-11-01T10:00"]) {
       assert.throws(() => parseSinceArg([bad]), /--since must be a date/, bad);
     }
+  });
+});
+
+describe("historyLabel (#225)", () => {
+  it("uses only the viewer's own answer for a completed session", () => {
+    assert.equal(historyLabel("completed", true), "held");
+    assert.equal(historyLabel("completed", false), "didn't happen");
+    assert.equal(historyLabel("completed", null), "completed");
+  });
+
+  it("shows any other status as it is", () => {
+    assert.equal(historyLabel("cancelled", true), "cancelled");
+    assert.equal(historyLabel("expired", null), "expired");
+  });
+});
+
+describe("notePreview (#225)", () => {
+  it("is null for empty notes", () => {
+    assert.equal(notePreview(null), null);
+    assert.equal(notePreview("  \n\t "), null);
+  });
+
+  it("keeps a short note on one line", () => {
+    assert.equal(notePreview("Agreed:\n  ship the\tportfolio"), "Agreed: ship the portfolio");
+  });
+
+  it("cuts a long note with an ellipsis, within the limit", () => {
+    const out = notePreview("word ".repeat(100), 20);
+    assert.ok(out.length <= 20);
+    assert.ok(out.endsWith("…"));
   });
 });

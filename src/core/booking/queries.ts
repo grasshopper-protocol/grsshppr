@@ -1,9 +1,10 @@
 import { eq, or, and, desc, count, gt, lt, lte, ne, inArray, notInArray, sql, isNull, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { sessions, users, sessionFeedback, sessionOutcomes, profiles, availability, blocks } from "@/lib/db/schema";
-import { DELETED_USER } from "@/lib/account-deletion";
+import { sessions, users, sessionFeedback, sessionOutcomes, profiles, availability, blocks, notes, sessionGoals, goals } from "@/lib/db/schema";
+import { DELETED_USER, isDeletedUser } from "@/lib/account-deletion";
 import { FEEDBACK_WINDOW_MS } from "@/lib/feedback-prompts";
 import { SLOT_HOLDING_STATUSES, isOfferedSlot } from "@/lib/booking-dates";
+import { historyLabel, notePreview } from "@/lib/session-outcomes";
 
 export type BookSlotResult =
   | { ok: true; session: typeof sessions.$inferSelect }
@@ -379,4 +380,79 @@ export async function getMyFeedbackRating(sessionId: string, userId: string) {
     .where(and(eq(sessionFeedback.sessionId, sessionId), eq(sessionFeedback.userId, userId)))
     .limit(1);
   return row?.rating ?? null;
+}
+
+export type PairHistoryItem = {
+  id: string;
+  startsAt: Date;
+  label: string;
+  goals: string[];
+  notePreview: string | null;
+};
+
+/**
+ * The other sessions between `viewerId` and `partnerId`, either way round,
+ * newest first (#225). Only what both of them can already open: dates,
+ * status, linked goals and shared notes. The label uses the viewer's own
+ * "did it happen?" answer only. Empty when the partner is the "Deleted user"
+ * placeholder, which stands for every deleted account (ADR-0016).
+ */
+export async function getSessionsBetween(
+  viewerId: string,
+  partnerId: string,
+  { exceptId, limit = 10 }: { exceptId?: string; limit?: number } = {}
+): Promise<{ items: PairHistoryItem[]; total: number }> {
+  if (isDeletedUser(partnerId) || isDeletedUser(viewerId) || viewerId === partnerId) return { items: [], total: 0 };
+
+  const pair = and(
+    or(
+      and(eq(sessions.mentorId, viewerId), eq(sessions.menteeId, partnerId)),
+      and(eq(sessions.mentorId, partnerId), eq(sessions.menteeId, viewerId))
+    ),
+    exceptId ? ne(sessions.id, exceptId) : undefined
+  );
+
+  const [{ total }] = await db.select({ total: count() }).from(sessions).where(pair);
+  if (total === 0) return { items: [], total: 0 };
+
+  const rows = await db
+    .select({
+      id: sessions.id,
+      startsAt: sessions.startsAt,
+      status: sessions.status,
+      myAnswer: sessionOutcomes.held,
+    })
+    .from(sessions)
+    .leftJoin(sessionOutcomes, and(eq(sessionOutcomes.sessionId, sessions.id), eq(sessionOutcomes.userId, viewerId)))
+    .where(pair)
+    .orderBy(desc(sessions.startsAt))
+    .limit(limit);
+
+  const ids = rows.map((r) => r.id);
+  const [linked, noteRows] = ids.length
+    ? await Promise.all([
+        db
+          .select({ sessionId: sessionGoals.sessionId, title: goals.title })
+          .from(sessionGoals)
+          .innerJoin(goals, eq(goals.id, sessionGoals.goalId))
+          .where(inArray(sessionGoals.sessionId, ids)),
+        // Fetched apart, newest first: nothing stops a session having two note rows
+        db
+          .select({ sessionId: notes.sessionId, content: notes.content })
+          .from(notes)
+          .where(inArray(notes.sessionId, ids))
+          .orderBy(desc(notes.updatedAt)),
+      ])
+    : [[], []];
+
+  return {
+    total,
+    items: rows.map((r) => ({
+      id: r.id,
+      startsAt: r.startsAt,
+      label: historyLabel(r.status, r.myAnswer ?? null),
+      goals: linked.filter((g) => g.sessionId === r.id).map((g) => g.title),
+      notePreview: notePreview(noteRows.find((n) => n.sessionId === r.id)?.content),
+    })),
+  };
 }
