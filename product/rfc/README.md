@@ -57,3 +57,4 @@ All RFCs, open and closed.
 | [RFC-0015](RFC-0015-branch-protection-for-everyone.md) | Branch protection that applies to everyone | Accepted | [#204](https://github.com/grasshopper-protocol/grsshppr/issues/204) | [ADR-0023](../../decisions/ADR-0023-branch-protection-for-everyone.md) |
 | [RFC-0016](RFC-0016-lighter-process.md) | Lighter process: community-informed, founder-led | Accepted | [#232](https://github.com/grasshopper-protocol/grsshppr/issues/232) | [ADR-0024](../../decisions/ADR-0024-lighter-process.md) |
 | [RFC-0017](RFC-0017-privacy-policy-update-dec-2026.md) | Privacy Policy update for session outcomes, reminders and private video links | Accepted | [#230](https://github.com/grasshopper-protocol/grsshppr/issues/230), [#211](https://github.com/grasshopper-protocol/grsshppr/issues/211) | — |
+| [RFC-0018](RFC-0018-report-block-hide.md) | Report, block and hide | Discussion | [#231](https://github.com/grasshopper-protocol/grsshppr/issues/231) | — |
