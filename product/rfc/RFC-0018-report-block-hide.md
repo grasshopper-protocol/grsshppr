@@ -1,6 +1,6 @@
 # RFC-0018: Report, block and hide
 
-- **Status:** Discussion
+- **Status:** Accepted
 - **Author:** natos (drafted by an AI agent)
 - **Created:** 2026-12-25
 - **Discipline:** Product
@@ -242,4 +242,8 @@ None left for acceptance.
 
 ## Outcome
 
-_To be filled in on acceptance: link the ADR and the implementation PRs._
+Accepted by natos on 2026-12-25, with the four open questions settled as
+above. Decision recorded in
+[ADR-0027](../../decisions/ADR-0027-report-block-hide.md). Implementation
+follows in two PRs: the schema (`reports`, `blocks`, `profiles.hidden_at`)
+first, then the code with the Privacy Policy and Terms updates.
