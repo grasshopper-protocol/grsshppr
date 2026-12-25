@@ -83,7 +83,7 @@ export function SessionRequestedEmail({
       {goalTitles && goalTitles.length > 0 && (
         <Section style={{ margin: "16px 0", padding: "12px 16px", backgroundColor: "#f5f5f5", borderRadius: 8 }}>
           <Text style={{ fontSize: 13, margin: 0, color: "#525252" }}>
-            <strong>Goals they'd like help with:</strong>
+            <strong>Goals they&apos;d like help with:</strong>
           </Text>
           {goalTitles.map((title, i) => (
             <Text key={i} style={{ fontSize: 13, margin: "4px 0 0 0", color: "#525252" }}>

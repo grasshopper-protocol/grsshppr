@@ -10,9 +10,51 @@ is cut.
 
 ## [Unreleased]
 
-> Entries below cover 2026-10-25 only. Changes merged between 0.1.0 and
-> 2026-10-24 (for example #117, #134, ADR-0012, ADR-0013) are not yet recorded
+> Entries below cover 2026-10-25 and 2026-12-18 → 2026-12-25. Changes merged
+> between 0.1.0 and 2026-10-24 (for example #117, #134, ADR-0012, ADR-0013),
+> and the calendar work from 2026-10-26 to 2026-12-17, are not yet recorded
 > here.
+
+### Added (2026-12-18 → 2026-12-25)
+- Report and block from a profile or a shared session, and an operator pause
+  (`pnpm ops:hide`). Blocks are silent and two-way; reports go only to the
+  operator and are deleted 12 months after they're resolved
+  ([RFC-0018](product/rfc/RFC-0018-report-block-hide.md),
+  [ADR-0027](decisions/ADR-0027-report-block-hide.md), #252, #253, closes #231).
+- Mentors' own private video link, copied onto sessions they confirm, and a
+  reminder email to both people 12–38 hours before a session
+  ([ADR-0026](decisions/ADR-0026-mentor-video-link.md), #247, #248, closes #211).
+- "Did it happen?" after each session; unanswered requests expire at the start
+  time or after 7 days; `pnpm metrics:baseline` prints aggregate counts
+  ([ADR-0025](decisions/ADR-0025-session-outcomes.md), #240, #241, closes #230).
+- "Your sessions with {name}" on each session page: the pair's other sessions,
+  newest first, with status, linked goals and a preview of the shared notes, for
+  both people and on requests too. It shows only what both can already open; a
+  held session's label uses the viewer's own answer (#256, closes #225).
+
+### Changed (2026-12-18 → 2026-12-25)
+- Profiles and dashboards count sessions *held*, from the mentor's own answers,
+  not every confirmed session (#241).
+- Reschedule asks before it cancels the session (#243, closes #209).
+- Process: community-informed, founder-led, with three tracks by risk
+  ([RFC-0016](product/rfc/RFC-0016-lighter-process.md),
+  [ADR-0024](decisions/ADR-0024-lighter-process.md), #238, closes #232). CI runs
+  on every PR, stacked ones included (#250).
+- Privacy Policy and Terms updated for session answers, meeting links, reports,
+  blocks and pausing ([RFC-0017](product/rfc/RFC-0017-privacy-policy-update-dec-2026.md),
+  #249, #253).
+
+### Fixed (2026-12-18 → 2026-12-25)
+- Bookings are checked against the mentor's hours on the server, and two people
+  can't take the same slot (#242, closes #193).
+- "Last session" no longer shows a future date (#244, closes #213).
+- Two calendar syncs can't work on the same session at once (#245, closes #194).
+- Lint runs again: TypeScript held at 6.0.x until `typescript-eslint` supports 7
+  (#237, closes #202).
+
+### Security (2026-12-18 → 2026-12-25)
+- The app refuses to start without a `BETTER_AUTH_SECRET` of at least 32
+  characters (#246, closes #190).
 
 ### Added
 - Privacy Policy and Terms of Service pages, linked from the footer and the

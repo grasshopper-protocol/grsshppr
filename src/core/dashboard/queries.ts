@@ -1,6 +1,6 @@
 import { eq, and, or, count, avg, sql, gte, lte, desc } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { sessions, sessionFeedback, goals, users, profiles } from "@/lib/db/schema";
+import { sessions, sessionFeedback, goals, users } from "@/lib/db/schema";
 import { isHeldByMentee, isPublicHeldSession } from "@/core/booking/queries";
 
 export async function getMentorStats(userId: string) {

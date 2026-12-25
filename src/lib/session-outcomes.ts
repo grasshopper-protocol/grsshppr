@@ -206,3 +206,24 @@ export function parseSinceArg(argv: string[]): Date | null {
   }
   return date;
 }
+
+/**
+ * How a past session reads in the pair history (#225), from the viewer's own
+ * answer only: the other person's answer is private (ADR-0025) and never
+ * shown, so a completed session the viewer didn't answer just reads "completed".
+ */
+export function historyLabel(status: string, myAnswer: boolean | null): string {
+  if (status === "completed") {
+    if (myAnswer === true) return "held";
+    if (myAnswer === false) return "didn't happen";
+    return "completed";
+  }
+  return status;
+}
+
+/** The first `max` characters of a note, on one line, for a preview. Empty notes give null. */
+export function notePreview(content: string | null | undefined, max = 140): string | null {
+  const text = (content ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+}

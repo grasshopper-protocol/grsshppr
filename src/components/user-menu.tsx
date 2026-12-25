@@ -41,7 +41,7 @@ export function UserMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="rounded-full outline-none ring-ring focus-visible:ring-2">
+      <DropdownMenuTrigger className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <Avatar className="h-8 w-8">
             <AvatarImage src={session.user.image ?? undefined} alt={session.user.name ?? ""} />
             <AvatarFallback className="text-xs">{initials}</AvatarFallback>
@@ -76,12 +76,6 @@ export function UserMenu() {
           <Gear size={16} />
           Account
         </DropdownMenuItem>
-        {isMentor && (
-          <DropdownMenuItem onClick={() => router.push("/settings/availability")}>
-            <CalendarDots size={16} />
-            Availability
-          </DropdownMenuItem>
-        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={async () => {

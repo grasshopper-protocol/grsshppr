@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { getSessionWithUsers, getMyFeedbackRating, getMyOutcome } from "@/core/booking/queries";
+import { getSessionWithUsers, getMyFeedbackRating, getMyOutcome, getSessionsBetween } from "@/core/booking/queries";
+import { PairHistory } from "@/core/booking/pair-history";
 import { getProfileByUserId } from "@/core/profiles/queries";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -23,10 +24,13 @@ type Params = Promise<{ id: string }>;
 
 export default async function SessionPage({
   params,
+  searchParams,
 }: {
   params: Params;
+  searchParams: Promise<{ history?: string }>;
 }) {
   const { id } = await params;
+  const showAllHistory = (await searchParams).history === "all";
   const authSession = await auth.api.getSession({ headers: await headers() });
   // Expired session: come back here after signing in (#161)
   if (!authSession) redirect(`/sign-in?callbackUrl=${encodeURIComponent(`/session/${id}`)}`);
@@ -54,9 +58,10 @@ export default async function SessionPage({
   const start = new Date(session.startsAt);
   const end = new Date(session.endsAt);
   const now = new Date();
-  const [inGoogleCalendar, canConnectCalendar] = await Promise.all([
+  const [inGoogleCalendar, canConnectCalendar, history] = await Promise.all([
     sessionsInGoogleCalendar(userId, [session.id]).then((s) => s.has(session.id)),
     shouldOfferCalendarConnect(authSession.user),
+    getSessionsBetween(userId, partner.id, { exceptId: session.id, limit: showAllHistory ? 100 : 10 }),
   ]);
 
   const [myRating, myOutcome] =
@@ -182,6 +187,14 @@ export default async function SessionPage({
       <div className="mt-8">
         <SessionNotes sessionId={session.id} />
       </div>
+
+      <PairHistory
+        sessionId={session.id}
+        partnerName={partner.name}
+        items={history.items}
+        total={history.total}
+        showingAll={showAllHistory}
+      />
 
       {/* Report and block (RFC-0018): history stays visible after a block */}
       {!isDeletedUser(partner.id) && (
