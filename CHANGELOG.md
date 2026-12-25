@@ -43,6 +43,10 @@ is cut.
 - Privacy Policy and Terms updated for session answers, meeting links, reports,
   blocks and pausing ([RFC-0017](product/rfc/RFC-0017-privacy-policy-update-dec-2026.md),
   #249, #253).
+- The homepage says calendar events carry the session's video link (Google Meet,
+  or the mentor's own link), not always a Meet link (#265, closes #264).
+- Database driver postgres 3 → 4 (#236); Next.js 16.5.3, better-auth, resend and
+  9 more minor and patch updates (#239); CI actions updated (#234).
 
 ### Fixed (2026-12-18 → 2026-12-25)
 - Bookings are checked against the mentor's hours on the server, and two people
@@ -50,7 +54,12 @@ is cut.
 - "Last session" no longer shows a future date (#244, closes #213).
 - Two calendar syncs can't work on the same session at once (#245, closes #194).
 - Lint runs again: TypeScript held at 6.0.x until `typescript-eslint` supports 7
-  (#237, closes #202).
+  (#237, closes #202), and 13 of the 14 problems it then found are cleared with
+  no behaviour change (#259, refs #258).
+- Mentors no longer see "Availability" twice in the user menu (#263, closes #262).
+- Accessibility: consistent focus rings on interactive elements, and the
+  notification badge is hidden from screen readers in favour of the bell's
+  accessible name (#257, closes #44, #79).
 
 ### Security (2026-12-18 → 2026-12-25)
 - The app refuses to start without a `BETTER_AUTH_SECRET` of at least 32
