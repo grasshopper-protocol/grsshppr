@@ -97,6 +97,14 @@ describe("feedbackState", () => {
     assert.equal(feedbackState({ ...base, hasGiven: true }), "given");
   });
 
+  it("is not_held once the participant said it didn't happen (#230)", () => {
+    assert.equal(feedbackState({ ...base, saidNotHeld: true }), "not_held");
+  });
+
+  it("is not_held even after the window, so the answer stays visible", () => {
+    assert.equal(feedbackState({ ...base, saidNotHeld: true, endsAt: hoursAgo(24 * 8) }), "not_held");
+  });
+
   it("is closed after the window", () => {
     assert.equal(feedbackState({ ...base, endsAt: hoursAgo(24 * 8) }), "closed");
   });

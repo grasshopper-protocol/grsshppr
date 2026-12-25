@@ -15,6 +15,17 @@ import {
 import { Fingerprint, Trash, Key } from "@phosphor-icons/react";
 import { authClient } from "@/lib/auth-client";
 import { CalendarFeedSettings } from "@/modules/calendar/feed-settings";
+import { BlockedPeople } from "@/core/safety/blocked-people";
+
+type Passkey = { id: string; name?: string; createdAt: string; deviceType: string };
+
+/** The user's passkeys, or null when the request fails (keep what's shown). */
+async function fetchPasskeys(): Promise<Passkey[] | null> {
+  const res = await fetch("/api/auth/passkey/list-user-passkeys");
+  if (!res.ok) return null;
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
+}
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -25,21 +36,21 @@ export default function SettingsPage() {
   const [userName, setUserName] = useState("");
   const [confirmName, setConfirmName] = useState("");
   const [role, setRole] = useState<"mentor" | "mentee">("mentee");
-  const [passkeys, setPasskeys] = useState<{ id: string; name?: string; createdAt: string; deviceType: string }[]>([]);
+  const [passkeys, setPasskeys] = useState<Passkey[]>([]);
 
   async function loadPasskeys() {
-    const res = await fetch("/api/auth/passkey/list-user-passkeys");
-    if (res.ok) {
-      const data = await res.json();
-      setPasskeys(Array.isArray(data) ? data : []);
-    }
+    const list = await fetchPasskeys();
+    if (list) setPasskeys(list);
   }
 
   useEffect(() => {
     authClient.getSession().then(({ data }) => {
       if (data?.user?.name) setUserName(data.user.name);
     });
-    loadPasskeys();
+    // setState only inside the promise callback, never synchronously in the effect.
+    fetchPasskeys().then((list) => {
+      if (list) setPasskeys(list);
+    });
     fetch("/api/profile")
       .then((r) => r.json())
       .then(({ profile }) => {
@@ -156,6 +167,8 @@ export default function SettingsPage() {
       </div>
 
       <CalendarFeedSettings />
+
+      <BlockedPeople />
 
       <div className="mt-10 border-t pt-6">
         <h2 className="text-lg font-semibold tracking-tight text-destructive">

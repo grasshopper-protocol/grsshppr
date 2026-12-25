@@ -27,7 +27,7 @@ export function configureTestDatabase() {
 /**
  * A stand-in for the Resend API on a local port. Responds by recipient:
  * "transient" → 503, "perm" → 422, "netdrop" → connection dropped, else 200.
- * Records every request (recipient, idempotency key, status).
+ * Records every request (recipient, idempotency key, status, subject, html).
  */
 export async function startFakeEmail() {
   const sent = [];
@@ -35,15 +35,17 @@ export async function startFakeEmail() {
     let body = "";
     req.on("data", (c) => (body += c));
     req.on("end", () => {
-      const to = [].concat(JSON.parse(body || "{}").to ?? []).join(",");
+      const payload = JSON.parse(body || "{}");
+      const to = [].concat(payload.to ?? []).join(",");
+      const { subject = null, html = null } = payload;
       const key = req.headers["idempotency-key"] ?? null;
       if (to.includes("netdrop")) {
-        sent.push({ to, key, status: 0 });
+        sent.push({ to, key, status: 0, subject, html });
         req.socket.destroy();
         return;
       }
       const status = to.includes("transient") ? 503 : to.includes("perm") ? 422 : 200;
-      sent.push({ to, key, status });
+      sent.push({ to, key, status, subject, html });
       res.writeHead(status, { "content-type": "application/json" });
       res.end(JSON.stringify(status === 200 ? { id: `email_${sent.length}` } : { name: "fake_error", message: "fake", statusCode: status }));
     });

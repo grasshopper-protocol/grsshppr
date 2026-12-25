@@ -19,10 +19,13 @@ Existing mentoring platforms are either overwhelming (38K+ unvetted mentors), ex
 Browse mentors by expertise, experience level, and availability. Profiles are minimal: who you are, what you know, when you're free.
 
 ### 2. Session Booking + Shared Notes
-Book 1:1 sessions with a mentor. Each session has collaborative notes that persist — creating continuity across conversations.
+Book 1:1 sessions with a mentor. Each session has collaborative notes that persist — creating continuity across conversations. Every session page also lists your other sessions with the same person — date, linked goals and the start of their notes — so either of you can pick up where you left off (#225).
 
 ### 3. Goal-based Progress Tracking *(opt-in module)*
 Mentees define goals. Sessions link to goals. Progress is visible over time. This turns one-off calls into a journey.
+
+### 4. Report, Block and Pause
+Anyone can report or block someone from their profile or a shared session. Blocks are silent and work both ways; reports go only to the operator, who can pause an account while they look into it ([RFC-0018](product/rfc/RFC-0018-report-block-hide.md)). See [Safety operations](#safety-operations).
 
 ## Architecture
 
@@ -88,6 +91,7 @@ See [ENGINEERING.md](ENGINEERING.md) for architecture guidance and [DESIGN.md](D
 | `GOOGLE_CLIENT_ID` | No | Google OAuth client ID |
 | `GOOGLE_CLIENT_SECRET` | No | Google OAuth client secret |
 | `RESEND_API_KEY` | No | Resend API key for transactional emails. Without it in production no email is sent (feedback prompts stay in-app only) |
+| `OPERATOR_EMAIL` | No | Where reports go: a safety inbox you read. Unset = the legal contact on the Privacy Policy ([RFC-0018](product/rfc/RFC-0018-report-block-hide.md)) |
 | `CRON_SECRET` | **Yes, for scheduled jobs** | Shared secret Vercel sends to the cron endpoints (`openssl rand -hex 32`). Without it the jobs refuse every call and never run |
 | `CALENDAR_SYNC_ENABLED` | No | `true` turns on Google Calendar sync ([RFC-0012](product/rfc/RFC-0012-calendar-integration.md)). Off unless this and the three below are all set |
 | `GOOGLE_CALENDAR_CLIENT_ID` | With sync | OAuth client for the calendar connection (can be the same Google project as sign-in). Redirect URI: `${BETTER_AUTH_URL}/api/calendar/callback/google` |
@@ -108,12 +112,27 @@ automatically on every merge, set the `MIGRATION_DATABASE_URL` secret for the
 
 | Job | When (UTC) | What it does |
 |-----|------------|--------------|
-| `/api/sessions/auto-complete` | 00:00 | Marks confirmed sessions that ended over 24h ago as completed |
-| `/api/feedback/nudge` | 09:00 | Sends each participant of a recently completed session one feedback prompt — in-app and by email — at most once ([ADR-0017](decisions/ADR-0017-feedback-prompt-once.md)) |
+| `/api/sessions/auto-complete` | 00:00 | Marks confirmed sessions that ended over 24h ago as completed (the time has passed; whether it *happened* is each participant's answer), expires requests the mentor didn't answer by the session's start or within 7 days, telling the mentee ([ADR-0025](decisions/ADR-0025-session-outcomes.md)), and deletes reports resolved more than 12 months ago ([ADR-0027](decisions/ADR-0027-report-block-hide.md)) |
+| `/api/feedback/nudge` | 09:00 | Reminds both people of every confirmed session starting 12–38 hours later (#211), then sends each participant of a recently completed session one feedback prompt. Both go in-app and by email, at most once each ([ADR-0017](decisions/ADR-0017-feedback-prompt-once.md)) |
 | `/api/calendar/drain` | 03:00 | Backstop for Google Calendar sync: pushes any session changes the instant sync didn't finish (retries, outages). A no-op unless calendar sync is on |
 
 All require `CRON_SECRET` and are safe to run again by hand (`GET` or `POST`
 with `Authorization: Bearer $CRON_SECRET`).
+
+### Safety operations
+
+Each report is emailed to `OPERATOR_EMAIL` with its id. The reported person is
+never told. To pause someone, run against production with its `DATABASE_URL`
+(and `RESEND_API_KEY`, so cancelled sessions send their usual notice):
+
+```bash
+pnpm ops:hide <profile-slug> --report <report-id> --note "why"   # pause; upcoming sessions stay
+pnpm ops:hide <profile-slug> --cancel-upcoming                  # pause and cancel what's upcoming
+pnpm ops:unhide <profile-slug>
+```
+
+A paused mentor can't be found or booked; a paused mentee can't book. They see
+a banner in the app; email them why, as the Terms promise.
 
 ### Self-Hosting (Docker)
 

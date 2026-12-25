@@ -49,8 +49,9 @@ export function isWithinFeedbackWindow(endsAt: Date, now: Date): boolean {
 
 /**
  * Who should be prompted now: each participant of a completed session that
- * ended within the feedback window, unless they already left feedback or were
- * already prompted (`handled` holds promptKey()s for both). No one is prompted
+ * ended within the feedback window, unless they already left feedback,
+ * answered "Did it happen?" (#230) or were already prompted (`handled` holds
+ * promptKey()s for all three). No one is prompted
  * when either side has deleted their account (ADR-0016).
  */
 export function planFeedbackPrompts(
@@ -73,22 +74,26 @@ export function planFeedbackPrompts(
   return prompts;
 }
 
-export type FeedbackState = "open" | "given" | "closed" | "none";
+export type FeedbackState = "open" | "given" | "not_held" | "closed" | "none";
 
 /**
  * What a participant should see about feedback on a session (ADR-0018): the
- * form ("open"), their rating ("given"), a closed note ("closed"), or nothing
- * ("none" — not completed or not ended yet, or the partner has left).
+ * form ("open"), their rating ("given"), their "it didn't happen" answer
+ * ("not_held", #230), a closed note ("closed"), or nothing ("none" — not
+ * completed or not ended yet, or the partner has left).
  */
 export function feedbackState(p: {
   status: string;
   endsAt: Date;
   partnerId: string;
   hasGiven: boolean;
+  /** This participant answered "No" to "Did it happen?" (#230). */
+  saidNotHeld?: boolean;
   now: Date;
 }): FeedbackState {
   if (p.status !== "completed" || isDeletedUser(p.partnerId)) return "none";
   if (p.hasGiven) return "given";
+  if (p.saidNotHeld) return "not_held";
   if (p.now < p.endsAt) return "none";
   return isWithinFeedbackWindow(p.endsAt, p.now) ? "open" : "closed";
 }

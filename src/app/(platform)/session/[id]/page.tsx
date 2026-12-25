@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { getSessionWithUsers, getMyFeedbackRating } from "@/core/booking/queries";
+import { getSessionWithUsers, getMyFeedbackRating, getMyOutcome, getSessionsBetween } from "@/core/booking/queries";
+import { PairHistory } from "@/core/booking/pair-history";
 import { getProfileByUserId } from "@/core/profiles/queries";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -16,15 +17,20 @@ import { feedbackState } from "@/lib/feedback-prompts";
 import { LocalTime } from "@/components/local-time";
 import { isTimeToJoin } from "@/lib/booking-dates";
 import { sessionsInGoogleCalendar, shouldOfferCalendarConnect } from "@/modules/calendar/connection-queries";
+import { SafetyActions } from "@/core/safety/safety-actions";
+import { isDeletedUser } from "@/lib/account-deletion";
 
 type Params = Promise<{ id: string }>;
 
 export default async function SessionPage({
   params,
+  searchParams,
 }: {
   params: Params;
+  searchParams: Promise<{ history?: string }>;
 }) {
   const { id } = await params;
+  const showAllHistory = (await searchParams).history === "all";
   const authSession = await auth.api.getSession({ headers: await headers() });
   // Expired session: come back here after signing in (#161)
   if (!authSession) redirect(`/sign-in?callbackUrl=${encodeURIComponent(`/session/${id}`)}`);
@@ -52,17 +58,22 @@ export default async function SessionPage({
   const start = new Date(session.startsAt);
   const end = new Date(session.endsAt);
   const now = new Date();
-  const [inGoogleCalendar, canConnectCalendar] = await Promise.all([
+  const [inGoogleCalendar, canConnectCalendar, history] = await Promise.all([
     sessionsInGoogleCalendar(userId, [session.id]).then((s) => s.has(session.id)),
     shouldOfferCalendarConnect(authSession.user),
+    getSessionsBetween(userId, partner.id, { exceptId: session.id, limit: showAllHistory ? 100 : 10 }),
   ]);
 
-  const myRating = session.status === "completed" ? await getMyFeedbackRating(session.id, userId) : null;
+  const [myRating, myOutcome] =
+    session.status === "completed"
+      ? await Promise.all([getMyFeedbackRating(session.id, userId), getMyOutcome(session.id, userId)])
+      : [null, null];
   const feedback = feedbackState({
     status: session.status,
     endsAt: end,
     partnerId: partner.id,
     hasGiven: myRating !== null,
+    saidNotHeld: myOutcome === false,
     now,
   });
 
@@ -132,12 +143,29 @@ export default async function SessionPage({
       {/* Where the feedback email and bell prompt land (ADR-0018) */}
       {feedback === "open" && (
         <div className="mt-6">
-          <FeedbackPrompt session={session} partner={partner} />
+          <FeedbackPrompt session={session} partner={partner} saidHeld={myOutcome === true} />
         </div>
       )}
       {feedback === "given" && (
         <p className="mt-6 text-sm text-muted-foreground">
           You rated this session {myRating} out of 5. Thanks for your feedback.
+        </p>
+      )}
+      {feedback === "not_held" && (
+        <p className="mt-6 text-sm text-muted-foreground">You told us this session didn&apos;t happen.</p>
+      )}
+      {session.status === "expired" && (
+        <p className="mt-6 text-sm text-muted-foreground">
+          {isMentor
+            ? "This request expired before you responded."
+            : (
+              <>
+                This request expired before {partner.name} responded.{" "}
+                <Link href="/explore" className="underline underline-offset-2 hover:text-foreground">
+                  Find another mentor
+                </Link>
+              </>
+            )}
         </p>
       )}
       {feedback === "closed" && (
@@ -159,6 +187,21 @@ export default async function SessionPage({
       <div className="mt-8">
         <SessionNotes sessionId={session.id} />
       </div>
+
+      <PairHistory
+        sessionId={session.id}
+        partnerName={partner.name}
+        items={history.items}
+        total={history.total}
+        showingAll={showAllHistory}
+      />
+
+      {/* Report and block (RFC-0018): history stays visible after a block */}
+      {!isDeletedUser(partner.id) && (
+        <div className="mt-8 border-t border-border pt-4">
+          <SafetyActions userId={partner.id} name={partner.name} sessionId={session.id} />
+        </div>
+      )}
     </div>
   );
 }

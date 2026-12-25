@@ -18,7 +18,7 @@ const REPO = "https://github.com/grasshopper-protocol/grsshppr";
 
 export default function PrivacyPolicyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="26 October 2026">
+    <LegalPage title="Privacy Policy" updated="25 December 2026">
       <p>
         Grsshppr (&ldquo;Grsshppr&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) is a free, open-source
         mentoring platform at grsshppr.org. This policy explains what personal data we collect, why,
@@ -52,16 +52,23 @@ export default function PrivacyPolicyPage() {
           <li>
             <strong className="text-foreground">Your profile</strong>: role (mentor or mentee),
             headline, bio, areas of expertise, years of experience, links you add and, for mentors,
-            weekly availability and time zone.
+            weekly availability, time zone and an optional private meeting link.
           </li>
           <li>
             <strong className="text-foreground">Mentoring activity</strong>: session requests and
-            bookings (times, status, cancellation reasons), shared session notes, goals and their
-            progress, feedback ratings and comments, and in-app notifications.
+            bookings (times, status, cancellation reasons), your answer to whether a session
+            happened, shared session notes, goals and their progress, feedback ratings and comments,
+            and in-app notifications.
           </li>
           <li>
             <strong className="text-foreground">Emails we send you</strong> about your sessions, such
-            as requests, confirmations and cancellations.
+            as requests, confirmations, cancellations, a reminder before a session, and a note when a
+            request expires.
+          </li>
+          <li>
+            <strong className="text-foreground">Reports and blocks</strong>: if you report someone, we
+            keep your report: who you reported, the reason you picked, anything you wrote and, if you
+            made it from a session, which session. If you block someone, we keep that you blocked them.
           </li>
         </LegalList>
         <p>
@@ -76,6 +83,10 @@ export default function PrivacyPolicyPage() {
           <li>To show profiles, match mentors and mentees, and book and manage sessions.</li>
           <li>To send you emails and notifications about your sessions.</li>
           <li>To keep the service safe, prevent abuse and fix problems.</li>
+          <li>
+            We use reports to keep people safe and enforce our Terms. We use blocks only to keep you and
+            the person you blocked apart.
+          </li>
         </LegalList>
         <p>
           We use your data only for these purposes. If you are in the EU or UK, our legal bases are
@@ -102,10 +113,24 @@ export default function PrivacyPolicyPage() {
             shared notes, and goals linked to your sessions.
           </li>
           <li>
+            <strong className="text-foreground">A mentor&apos;s meeting link is private.</strong> If a
+            mentor adds one, it goes only to the mentee of a session they confirm: on the session
+            page, in emails about it and in calendars. It is never on the public profile.
+          </li>
+          <li>
+            <strong className="text-foreground">&ldquo;Sessions held&rdquo; on a mentor&apos;s
+            profile</strong> is based on the mentor&apos;s own answers. A mentee&apos;s answer to
+            whether a session happened is never shown to anyone and never changes it.
+          </li>
+          <li>
             <strong className="text-foreground">Your calendar link, if you create one.</strong> Anyone
             with the link can see the times of your confirmed sessions and the names of the people you
             meet — never email addresses or goals. We store only a scrambled (hashed) form of the link;
             you can replace it or turn it off in Settings at any time.
+          </li>
+          <li>
+            <strong className="text-foreground">Reports and blocks stay private.</strong> The person you
+            report or block is not told. Only the operator reads reports.
           </li>
         </LegalList>
       </LegalSection>
@@ -130,7 +155,13 @@ export default function PrivacyPolicyPage() {
           <li>
             <strong className="text-foreground">Google Calendar and Google Meet</strong> — if you
             connect your Google Calendar: your session events are stored in your calendar, and the
-            session&apos;s video call is hosted by Google.
+            session&apos;s video call is hosted by Google, unless your mentor uses their own video
+            link.
+          </li>
+          <li>
+            <strong className="text-foreground">Your mentor&apos;s video service</strong> — if your
+            mentor uses their own meeting link (for example Zoom or Microsoft Teams), the call
+            happens on that service and its own terms and privacy policy apply.
           </li>
         </LegalList>
         <p>
@@ -186,8 +217,13 @@ export default function PrivacyPolicyPage() {
           sign-in records and passkeys. Upcoming sessions are cancelled and the other participant
           is told. Past sessions stay in the other participant&apos;s history, with you shown only
           as &ldquo;Deleted user&rdquo;: the session times, the shared notes you wrote together and
-          any feedback they gave are kept for them. Copies may persist in encrypted backups and
+          any feedback they gave are kept for them. If you are a mentor, your meeting link is removed
+          from your profile and from your sessions. Copies may persist in encrypted backups and
           provider logs for a short period before they are overwritten.
+        </p>
+        <p>
+          We keep a report for 12 months after we&apos;ve dealt with it, even if you or the person you
+          reported delete your account. Blocks are deleted when either of you deletes your account.
         </p>
       </LegalSection>
 

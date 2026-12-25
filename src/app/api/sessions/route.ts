@@ -12,6 +12,8 @@ import { db } from "@/lib/db";
 import { users, sessionGoals, goals } from "@/lib/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { createNotification } from "@/core/notifications/queries";
+import { isBlockedEitherWay, isHidden } from "@/core/safety/queries";
+import { PAUSED_BOOKING_ERROR } from "@/lib/safety";
 
 const bookSchema = z.object({
   mentorId: z.string().min(1),
@@ -50,9 +52,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Cannot book a session with yourself" }, { status: 400 });
   }
 
-  // Verify mentor exists and is available
+  // A paused account can't book (RFC-0018 §3)
+  if (await isHidden(session.user.id)) {
+    return NextResponse.json({ error: PAUSED_BOOKING_ERROR }, { status: 403 });
+  }
+
+  // Verify mentor exists and is available. A hidden mentor, or one either side
+  // has blocked, gets the same answer, so neither is revealed (RFC-0018 §2–3).
   const mentorProfile = await getProfileByUserId(mentorId);
-  if (!mentorProfile || mentorProfile.role !== "mentor" || !mentorProfile.available) {
+  if (
+    !mentorProfile ||
+    mentorProfile.role !== "mentor" ||
+    !mentorProfile.available ||
+    mentorProfile.hiddenAt ||
+    (await isBlockedEitherWay(session.user.id, mentorId))
+  ) {
     return NextResponse.json({ error: "Mentor not available" }, { status: 400 });
   }
 
@@ -71,6 +85,7 @@ export async function POST(request: NextRequest) {
     endsAt: end,
   });
   if (!result.ok) {
+    if (result.reason === "blocked") return NextResponse.json({ error: "Mentor not available" }, { status: 400 });
     return result.reason === "taken"
       ? NextResponse.json({ error: "That time was just booked. Please pick another." }, { status: 409 })
       : NextResponse.json({ error: "That time isn't one the mentor offers." }, { status: 400 });

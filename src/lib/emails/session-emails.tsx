@@ -9,6 +9,7 @@ import {
   Hr,
   Img,
   Button,
+  Link,
 } from "@react-email/components";
 import { formatEmailDateTime } from "@/lib/email-time";
 
@@ -82,7 +83,7 @@ export function SessionRequestedEmail({
       {goalTitles && goalTitles.length > 0 && (
         <Section style={{ margin: "16px 0", padding: "12px 16px", backgroundColor: "#f5f5f5", borderRadius: 8 }}>
           <Text style={{ fontSize: 13, margin: 0, color: "#525252" }}>
-            <strong>Goals they'd like help with:</strong>
+            <strong>Goals they&apos;d like help with:</strong>
           </Text>
           {goalTitles.map((title, i) => (
             <Text key={i} style={{ fontSize: 13, margin: "4px 0 0 0", color: "#525252" }}>
@@ -159,6 +160,67 @@ export function SessionCancelledEmail({
         <strong>{cancelledByName}</strong> cancelled the session scheduled for{" "}
         <strong>{formatEmailDateTime(startsAt, timeZone)}</strong>.
       </Text>
+    </Layout>
+  );
+}
+
+// Both receive: the day before a confirmed session (#211)
+export function SessionReminderEmail({
+  role,
+  recipientName,
+  partnerName,
+  startsAt,
+  timeZone,
+  sessionUrl,
+  profileUrl,
+  videoUrl,
+  goals,
+}: {
+  /** The recipient's side of the session: decides who is asked to share a link. */
+  role: "mentor" | "mentee";
+  recipientName: string;
+  partnerName: string;
+  startsAt: string;
+  timeZone?: string | null;
+  sessionUrl: string;
+  /** Where a mentor adds their video link. */
+  profileUrl: string;
+  videoUrl?: string | null;
+  goals: string[];
+}) {
+  return (
+    <Layout>
+      <Heading as="h2" style={{ fontSize: 20 }}>Your session is coming up</Heading>
+      <Text>Hi {recipientName},</Text>
+      <Text>
+        A reminder: you meet <strong>{partnerName}</strong> on{" "}
+        <strong>{formatEmailDateTime(startsAt, timeZone)}</strong>.
+      </Text>
+      {goals.length > 0 && (
+        <Text>
+          Goals for this session: {goals.join(", ")}.
+        </Text>
+      )}
+      <Section style={{ margin: "20px 0" }}>
+        {videoUrl && (
+          <Button href={videoUrl} style={{ ...primaryButton, marginRight: 8 }}>
+            Join video call
+          </Button>
+        )}
+        <Button href={sessionUrl} style={videoUrl ? secondaryButton : primaryButton}>
+          View session
+        </Button>
+      </Section>
+      {!videoUrl &&
+        (role === "mentor" ? (
+          <Text>
+            You haven&apos;t added a video link. <Link href={profileUrl}>Add one on your profile</Link>, or send{" "}
+            {partnerName} a link before you meet.
+          </Text>
+        ) : (
+          <Text>The meeting link isn&apos;t set yet. {partnerName} will share it before you meet.</Text>
+        ))}
+      <Text>Can&apos;t make it? You can reschedule or cancel from the session page.</Text>
     </Layout>
   );
 }

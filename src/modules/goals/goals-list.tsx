@@ -12,7 +12,6 @@ import {
   Trash,
   PencilSimple,
   UserCircle,
-  X,
   CalendarDots,
   KeyReturn,
 } from "@phosphor-icons/react";

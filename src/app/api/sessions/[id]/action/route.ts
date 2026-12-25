@@ -5,6 +5,7 @@ import { runTransitionEffects } from "@/core/booking/transition-effects";
 import { enqueueSessionSync } from "@/modules/calendar/sync-queries";
 import { drainCalendar } from "@/modules/calendar/drain";
 import { db } from "@/lib/db";
+import { isRequestExpired } from "@/lib/session-outcomes";
 
 type Params = Promise<{ id: string }>;
 
@@ -48,6 +49,7 @@ export async function GET(
     confirmed: ["completed", "cancelled"],
     completed: [],
     cancelled: [],
+    expired: [], // set only by the expiry job (#230)
   };
 
   if (!validTransitions[session.status]?.includes(targetStatus)) {
@@ -57,11 +59,29 @@ export async function GET(
     );
   }
 
+  // A request whose start time has passed, or that's 7 days old, has expired
+  // even if the daily expiry job hasn't run yet (#230)
+  if (targetStatus === "confirmed" && isRequestExpired(session, new Date())) {
+    return new NextResponse(
+      "This request has expired, so it can't be confirmed. Log in to Grsshppr to see where it stands.",
+      { status: 409, headers: { "Content-Type": "text/plain" } }
+    );
+  }
+
   // Status change and calendar sync queue commit together (RFC-0012 §5)
-  await db.transaction(async (tx) => {
-    await updateSessionStatus(id, targetStatus, undefined, tx);
-    await enqueueSessionSync(tx, session);
+  const updated = await db.transaction(async (tx) => {
+    const row = await updateSessionStatus(id, { from: session.status, to: targetStatus }, undefined, tx);
+    if (row) await enqueueSessionSync(tx, session);
+    return row;
   });
+  // Someone else changed it since we read it (the expiry job, the in-app
+  // buttons): nothing was written, so no emails, notifications or sync (#230)
+  if (!updated) {
+    return new NextResponse(
+      "This request has already changed. Log in to Grsshppr to see where it stands.",
+      { status: 409, headers: { "Content-Type": "text/plain" } }
+    );
+  }
   // Same emails and notifications as the in-app buttons (#140). These links
   // are only sent to the mentor, so the mentor is the one acting.
   // Calendar first, so the confirmation email can carry the Meet link (RFC-0012 §7).

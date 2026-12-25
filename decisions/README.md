@@ -46,6 +46,9 @@ was made and what would change it.
 | [0022](ADR-0022-outbox-lock-column.md) | A separate lock column for the calendar outbox | Accepted |
 | [0023](ADR-0023-branch-protection-for-everyone.md) | Branch protection applies to everyone; checks, not self-approval | Accepted |
 | [0024](ADR-0024-lighter-process.md) | Lighter process: community-informed, founder-led; features need a design note, not an RFC | Accepted |
+| [0025](ADR-0025-session-outcomes.md) | Record whether sessions happened, and expire unanswered requests | Accepted |
+| [0026](ADR-0026-mentor-video-link.md) | A mentor's own video link, copied onto confirmed sessions | Accepted |
+| [0027](ADR-0027-report-block-hide.md) | Report, block and hide | Accepted |
 
 ## Historical log
 

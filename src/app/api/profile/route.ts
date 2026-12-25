@@ -2,6 +2,9 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { upsertProfile, getProfileByUserId, deleteProfile } from "@/core/profiles/queries";
+import { applyMentorVideoLink } from "@/core/booking/queries";
+import { db } from "@/lib/db";
+import { parseVideoUrl, VIDEO_URL_MAX_LENGTH } from "@/lib/video-link";
 import { enqueueSessionSync } from "@/modules/calendar/sync-queries";
 import { drainCalendar } from "@/modules/calendar/drain";
 import { disconnectGoogle } from "@/modules/calendar/connection-queries";
@@ -17,6 +20,8 @@ const profileSchema = z.object({
   links: z.array(z.string().url().max(200)).max(5).optional(),
   experienceYears: z.number().int().min(0).max(50).optional(),
   available: z.boolean().optional(),
+  // A mentor's own meeting link; "" or null clears it (ADR-0026).
+  videoUrl: z.string().max(VIDEO_URL_MAX_LENGTH).nullable().optional(),
 });
 
 export async function GET() {
@@ -39,7 +44,35 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const profile = await upsertProfile(session.user.id, parsed.data);
+  const { videoUrl: rawVideoUrl, ...fields } = parsed.data;
+  // Only mentors have a video link; it's ignored for mentees.
+  let videoUrl: string | null | undefined;
+  if (fields.role === "mentor" && rawVideoUrl !== undefined) {
+    const link = parseVideoUrl(rawVideoUrl);
+    if (!link.ok) return NextResponse.json({ error: link.error, field: "videoUrl" }, { status: 400 });
+    videoUrl = link.value;
+  }
+
+  const before = await getProfileByUserId(session.user.id);
+  const profile = await upsertProfile(session.user.id, {
+    ...fields,
+    ...(videoUrl !== undefined ? { videoUrl } : {}),
+  });
+
+  // A new or changed link goes onto upcoming sessions that have none, or that
+  // carry the old one, and their calendar events are updated (ADR-0026).
+  // Clearing the link only affects future confirmations.
+  if (videoUrl && videoUrl !== (before?.videoUrl ?? null)) {
+    const changedIds = await db.transaction(async (tx) => {
+      const changed = await applyMentorVideoLink(tx, session.user.id, { previous: before?.videoUrl ?? null, next: videoUrl });
+      for (const s of changed) await enqueueSessionSync(tx, s);
+      return changed.map((s) => s.id);
+    });
+    after(async () => {
+      for (const sessionId of changedIds) await drainCalendar({ sessionId });
+    });
+  }
+
   return NextResponse.json({ profile });
 }
 

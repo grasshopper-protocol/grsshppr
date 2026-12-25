@@ -7,6 +7,7 @@ import {
   pgEnum,
   unique,
   index,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 
 // --- Enums ---
@@ -18,6 +19,8 @@ export const sessionStatusEnum = pgEnum("session_status", [
   "confirmed",
   "completed",
   "cancelled",
+  // A request the mentor didn't answer in time (#230, ADR-0025)
+  "expired",
 ]);
 
 export const goalStatusEnum = pgEnum("goal_status", [
@@ -25,6 +28,18 @@ export const goalStatusEnum = pgEnum("goal_status", [
   "completed",
   "paused",
 ]);
+
+// Why a person was reported (#231, RFC-0018 §1)
+export const reportReasonEnum = pgEnum("report_reason", [
+  "harassment",
+  "inappropriate",
+  "spam",
+  "impersonation",
+  "unsafe",
+  "other",
+]);
+
+export const reportStatusEnum = pgEnum("report_status", ["open", "actioned", "dismissed"]);
 
 // --- Core: Users & Profiles ---
 
@@ -51,6 +66,12 @@ export const profiles = pgTable("profiles", {
   links: text("links").array(),
   experienceYears: integer("experience_years"),
   available: boolean("available").notNull().default(false),
+  // A mentor's own meeting room (Zoom, Teams, Jitsi…). Private: only shown to
+  // the mentee of a confirmed session, never on the public profile (ADR-0026).
+  videoUrl: text("video_url"),
+  // Set by the operator while a report is looked into (RFC-0018 §3): a hidden
+  // mentor can't be found or booked, and a hidden mentee can't book.
+  hiddenAt: timestamp("hidden_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -73,6 +94,65 @@ export const sessions = pgTable("sessions", {
   videoUrl: text("video_url"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+// --- Core: Session outcomes ---
+
+// Each participant's answer to "Did this session happen?" (#230, ADR-0025).
+// One answer per person per session. Never shown per mentor; only counted.
+export const sessionOutcomes = pgTable("session_outcomes", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id")
+    .notNull()
+    .references(() => sessions.id, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  held: boolean("held").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (t) => [unique("session_outcomes_session_user_unique").on(t.sessionId, t.userId)]);
+
+// --- Safety: reports and blocks (#231, RFC-0018, ADR-0027) ---
+
+// Read only by the operator, never shown in the app. Kept 12 months after
+// it's resolved, even if either person deletes their account (RFC-0018 §5).
+export const reports = pgTable(
+  "reports",
+  {
+    id: text("id").primaryKey(),
+    reporterId: text("reporter_id").references(() => users.id, { onDelete: "set null" }),
+    reportedId: text("reported_id").references(() => users.id, { onDelete: "set null" }),
+    sessionId: text("session_id").references(() => sessions.id, { onDelete: "set null" }),
+    reason: reportReasonEnum("reason").notNull(),
+    details: text("details"),
+    status: reportStatusEnum("status").notNull().default("open"),
+    resolutionNote: text("resolution_note"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    resolvedAt: timestamp("resolved_at"),
+  },
+  (t) => [
+    // The per-reporter rate limit counts the last 24 hours
+    index("reports_reporter_created_idx").on(t.reporterId, t.createdAt),
+  ]
+);
+
+// A silent, two-way block: neither can book or see the other (RFC-0018 §2).
+export const blocks = pgTable(
+  "blocks",
+  {
+    blockerId: text("blocker_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    blockedId: text("blocked_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    // Blocks apply both ways, so lookups also come from the blocked side
+    index("blocks_blocked_idx").on(t.blockedId),
+  ]
+);
 
 // --- Core: Availability ---
 

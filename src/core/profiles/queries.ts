@@ -1,6 +1,6 @@
-import { eq, and, or, ilike, sql, inArray } from "drizzle-orm";
+import { eq, and, or, sql, inArray, isNull, not, getTableColumns } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { profiles, users, sessions, availability, goals } from "@/lib/db/schema";
+import { profiles, users, sessions, availability, goals, notifications } from "@/lib/db/schema";
 import { slugify, nextAvailableSlug } from "@/lib/slug";
 import {
   ACCOUNT_DELETED_REASON,
@@ -9,8 +9,18 @@ import {
   planSessionsOnAccountDeletion,
 } from "@/lib/account-deletion";
 import { createNotification, resolveNotification } from "@/core/notifications/queries";
-import { deleteFeedbackPrompts, lockPrompt } from "@/core/booking/feedback-prompts";
+import { lockPrompt } from "@/core/booking/feedback-prompts";
 import { promptKey } from "@/lib/feedback-prompts";
+import { reminderKey } from "@/lib/session-reminders";
+import { blockedWith } from "@/core/safety/queries";
+
+/**
+ * Every profile column except the mentor's private video link (ADR-0026). Use
+ * this for anything that shows one person's profile to someone else, so the
+ * link can't leak onto a public page.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const { videoUrl: _privateVideoUrl, hiddenAt: _hiddenAt, ...publicProfileColumns } = getTableColumns(profiles);
 
 // Collision ceiling: linear scan with LIKE prefix. Fine for <10k profiles.
 async function uniqueSlug(name: string, excludeProfileId?: string) {
@@ -49,15 +59,26 @@ export async function getUserTimeZone(userId: string): Promise<string | null> {
   return row?.timezone ?? null;
 }
 
-export async function getProfileWithUser(slug: string) {
+/**
+ * One person's public profile. `null` when it's hidden by the operator (except
+ * to its owner) or when the viewer and the person have blocked each other
+ * (RFC-0018 §2–3), so both look exactly like a profile that doesn't exist.
+ */
+export async function getProfileWithUser(slug: string, viewerId?: string) {
+  const visible = viewerId
+    ? and(
+        or(isNull(profiles.hiddenAt), eq(profiles.userId, viewerId)),
+        not(blockedWith(viewerId, profiles.userId))
+      )
+    : isNull(profiles.hiddenAt);
   const result = await db
     .select({
-      profile: profiles,
+      profile: publicProfileColumns,
       user: { id: users.id, name: users.name, image: users.image },
     })
     .from(profiles)
     .innerJoin(users, eq(profiles.userId, users.id))
-    .where(eq(profiles.slug, slug))
+    .where(and(eq(profiles.slug, slug), visible))
     .limit(1);
   return result[0] ?? null;
 }
@@ -72,6 +93,7 @@ export async function upsertProfile(
     links?: string[];
     experienceYears?: number;
     available?: boolean;
+    videoUrl?: string | null;
   }
 ) {
   const existing = await getProfileByUserId(userId);
@@ -142,9 +164,15 @@ export async function deleteProfile(
     for (const s of userSessions) {
       await lockPrompt(tx, promptKey(s.id, s.mentorId));
       await lockPrompt(tx, promptKey(s.id, s.menteeId));
+      await lockPrompt(tx, reminderKey(s.id, s.mentorId));
+      await lockPrompt(tx, reminderKey(s.id, s.menteeId));
     }
 
     const plan = planSessionsOnAccountDeletion(userSessions, userId, new Date());
+
+    // A mentor's room link is theirs (ADR-0026), often with a password in it:
+    // it leaves with them, from every session they ran, past and cancelled alike.
+    await tx.update(sessions).set({ videoUrl: null }).where(eq(sessions.mentorId, userId));
 
     if (plan.cancel.length > 0) {
       await tx
@@ -169,9 +197,14 @@ export async function deleteProfile(
     // and the feedback this user left.
     await tx.delete(users).where(eq(users.id, userId));
 
-    // No one can rate a deleted user, and their name shouldn't outlive them in
-    // the partners' notifications: delete those feedback prompts.
-    await deleteFeedbackPrompts(userSessions.map((s) => s.id), tx);
+    // The leaver's name shouldn't outlive them in their partners' notifications
+    // (feedback prompts, "Confirm or decline session with …", request-expired
+    // notes, #230): delete every notification about these sessions. The prompt
+    // locks above keep a feedback claim from re-creating one before we commit.
+    const sessionIds = userSessions.map((s) => s.id);
+    if (sessionIds.length > 0) {
+      await tx.delete(notifications).where(inArray(notifications.resourceId, sessionIds));
+    }
 
     return plan;
   });
@@ -195,8 +228,10 @@ export type ExploreFilters = {
   available?: boolean;
 };
 
-export async function getMentors(filters: ExploreFilters = {}) {
-  const conditions = [eq(profiles.role, "mentor")];
+/** Explore: never a hidden mentor, nor one the viewer has blocked or been blocked by (RFC-0018). */
+export async function getMentors(filters: ExploreFilters = {}, viewerId?: string) {
+  const conditions = [eq(profiles.role, "mentor"), isNull(profiles.hiddenAt)];
+  if (viewerId) conditions.push(not(blockedWith(viewerId, profiles.userId)));
 
   if (filters.available) {
     conditions.push(eq(profiles.available, true));
@@ -211,7 +246,7 @@ export async function getMentors(filters: ExploreFilters = {}) {
 
   const rows = await db
     .select({
-      profile: profiles,
+      profile: publicProfileColumns,
       user: { id: users.id, name: users.name, image: users.image },
     })
     .from(profiles)

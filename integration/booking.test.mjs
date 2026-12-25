@@ -9,7 +9,7 @@ import { configureTestDatabase, resetDatabase, seedUsers } from "./helpers.mjs";
 
 configureTestDatabase();
 const { db, closeDb } = await import("../src/lib/db/index.ts");
-const { users, sessions, availability } = await import("../src/lib/db/schema.ts");
+const { users, sessions, availability, sessionOutcomes, sessionFeedback } = await import("../src/lib/db/schema.ts");
 const { sql, eq } = await import("drizzle-orm");
 const { bookSlot, getLastSessionByMentor } = await import("../src/core/booking/queries.ts");
 
@@ -102,12 +102,40 @@ describe("getLastSessionByMentor (#213)", () => {
     assert.deepEqual(await getLastSessionByMentor("a"), {});
   });
 
-  it("returns the latest ended session, not a later upcoming one", async () => {
+  it("returns the latest held session, not a later upcoming one", async () => {
     await add("old", "completed", -24 * 10);
-    await add("recent", "confirmed", -24 * 2);
+    await add("recent", "completed", -24 * 2);
     await add("future", "confirmed", 48);
+    await db.insert(sessionFeedback).values({ id: "f-old", sessionId: "old", userId: "a", rating: 4 });
+    await db.insert(sessionOutcomes).values({ id: "o-recent", sessionId: "recent", userId: "a", held: true });
     const [recent] = await db.select().from(sessions).where(eq(sessions.id, "recent"));
     assert.deepEqual(await getLastSessionByMentor("a"), { mentor: recent.endsAt.toISOString() });
+  });
+
+  it("skips a session the mentee said didn't happen, but keeps unanswered ones (#230)", async () => {
+    await add("older", "completed", -24 * 10);
+    await add("silent", "completed", -24 * 3);
+    await add("no-show", "completed", -24 * 2);
+    await db.insert(sessionOutcomes).values([
+      { id: "o1", sessionId: "no-show", userId: "mentor", held: true },
+      { id: "o2", sessionId: "no-show", userId: "a", held: false },
+    ]);
+    const [silent] = await db.select().from(sessions).where(eq(sessions.id, "silent"));
+    assert.deepEqual(await getLastSessionByMentor("a"), { mentor: silent.endsAt.toISOString() });
+  });
+
+  it("ignores the mentor's answer, so it can't leak to the mentee (#230)", async () => {
+    await add("older", "completed", -24 * 10);
+    await add("mentor-said-no", "completed", -24 * 2);
+    await db.insert(sessionOutcomes).values({ id: "o1", sessionId: "mentor-said-no", userId: "mentor", held: false });
+    const [latest] = await db.select().from(sessions).where(eq(sessions.id, "mentor-said-no"));
+    assert.deepEqual(await getLastSessionByMentor("a"), { mentor: latest.endsAt.toISOString() });
+  });
+
+  it("counts a confirmed session that has just ended", async () => {
+    await add("just-ended", "confirmed", -2);
+    const [s] = await db.select().from(sessions).where(eq(sessions.id, "just-ended"));
+    assert.deepEqual(await getLastSessionByMentor("a"), { mentor: s.endsAt.toISOString() });
   });
 
   it("skips cancelled and requested sessions", async () => {

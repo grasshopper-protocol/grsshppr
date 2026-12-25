@@ -59,7 +59,7 @@ describe("calendar sync queue", () => {
     await db.insert(calendarConnections).values(connection("cm", "m"));
     await assert.rejects(
       db.transaction(async (tx) => {
-        await updateSessionStatus("s1", "confirmed", undefined, tx);
+        await updateSessionStatus("s1", { from: "requested", to: "confirmed" }, undefined, tx);
         await q.enqueueSessionSync(tx, { id: "s1", mentorId: "m", menteeId: "e" });
         throw new Error("boom");
       })
@@ -69,7 +69,7 @@ describe("calendar sync queue", () => {
     assert.equal((await outbox()).length, 0);
 
     await db.transaction(async (tx) => {
-      await updateSessionStatus("s1", "confirmed", undefined, tx);
+      await updateSessionStatus("s1", { from: "requested", to: "confirmed" }, undefined, tx);
       await q.enqueueSessionSync(tx, { id: "s1", mentorId: "m", menteeId: "e" });
     });
     assert.equal((await outbox()).length, 1);

@@ -71,9 +71,43 @@ describe("deleteProfile", () => {
     assert.deepEqual(told.map((n) => [n.userId, n.resourceId]), [["stayer", "upcoming"]]);
   });
 
+  it("clears a leaving mentor's room link from the partner's sessions, past and cancelled, and still re-queues the cancelled ones", async () => {
+    const room = "https://zoom.us/j/1?pwd=secret";
+    await db.update(sessions).set({ videoUrl: room });
+    // The partner's own link on a session they mentor is theirs: it stays.
+    await db.insert(sessions).values({ ...sessionRow("theirs", "stayer", "leaver", "completed", 100), videoUrl: "https://meet.example/stayer" });
+    const requeued = [];
+    await deleteProfile("leaver", { onSessionsCancelled: async (_tx, cancelled) => void requeued.push(...cancelled.map((s) => s.id)) });
+
+    const rows = await db.select({ id: sessions.id, status: sessions.status, videoUrl: sessions.videoUrl }).from(sessions);
+    const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+    assert.equal(byId.past.videoUrl, null, "past session");
+    assert.equal(byId.upcoming.status, "cancelled");
+    assert.equal(byId.upcoming.videoUrl, null, "cancelled session");
+    assert.equal(byId.theirs.videoUrl, "https://meet.example/stayer", "the partner's own link kept");
+    assert.deepEqual(requeued, ["upcoming"], "cancelled session still queued for calendar sync");
+  });
+
   it("deletes feedback prompts naming the leaver", async () => {
     await deleteProfile("leaver");
     assert.equal((await db.select().from(notifications).where(eq(notifications.id, "prompt-s"))).length, 0);
+  });
+
+  it("deletes every partner notification about the leaver's sessions (#230)", async () => {
+    await db.insert(sessions).values(sessionRow("req", "leaver", "stayer", "expired", -24));
+    await db.insert(notifications).values([
+      { id: "confirm-s", userId: "stayer", type: "action_required:confirm", message: "Confirm or decline session with leaver", resourceId: "upcoming", priority: "action" },
+      { id: "expired-s", userId: "stayer", type: "request_expired", message: "Your request to leaver expired before they responded", resourceId: "req" },
+      { id: "unrelated", userId: "stayer", type: "info", message: "Something else", resourceId: "elsewhere" },
+    ]);
+    await deleteProfile("leaver");
+    await settle();
+    const left = await db.select().from(notifications).where(eq(notifications.userId, "stayer"));
+    assert.ok(left.every((n) => !n.message.includes("leaver")), "no notification names the leaver");
+    assert.deepEqual(
+      left.map((n) => n.id).filter((id) => ["prompt-s", "confirm-s", "expired-s", "unrelated"].includes(id)),
+      ["unrelated"]
+    );
   });
 
   it("deletes the user's own data", async () => {

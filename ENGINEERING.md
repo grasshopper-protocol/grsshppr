@@ -43,12 +43,20 @@ modules/
 
 ```
 User (mentor | mentee | both)
-  → has Profile (bio, expertise[], experience_years, availability[])
+  → has Profile (bio, expertise[], experience_years, availability[],
+    video_url — a mentor's private meeting room, copied onto confirmed sessions — ADR-0026)
   → has Sessions[] (as mentor or mentee)
 
 Session
   → belongs to Mentor + Mentee
-  → has time_slot, status (requested | confirmed | completed | cancelled)
+  → has time_slot, status (requested | confirmed | completed | cancelled | expired)
+  → has Outcomes[] (each participant's "Did it happen?" answer; held = someone
+    said yes or rated it, and nobody said no — ADR-0025; used only for
+    private metrics. Any count a person can SEE uses their own answers only,
+    so nobody can read their partner's answer off it: the mentor's public
+    "N sessions held" and own dashboard use publicHeld() /
+    isPublicHeldSession(); the mentee's dashboard uses isHeldByMentee(); the
+    "last session" label skips only sessions the mentee said didn't happen)
   → has Notes (optional, module)
   → links to Goal (optional, module)
 
@@ -61,6 +69,19 @@ Note (module)
   → belongs to Session
   → collaborative (both mentor and mentee can edit)
   → persists after session ends
+
+Report (safety — RFC-0018, ADR-0027)
+  → reporter, reported person and optional Session (each set to null when
+    deleted, so the record survives an account deletion)
+  → has reason, optional details, status (open | actioned | dismissed)
+  → read only by the operator; kept 12 months after it's resolved
+
+Block (safety — RFC-0018, ADR-0027)
+  → a (blocker, blocked) pair; applies both ways and is silent
+  → deleted when either person deletes their account
+
+Profile.hidden_at — set by the operator: a hidden mentor can't be found or
+booked, a hidden mentee can't book (RFC-0018 §3)
 ```
 
 ## Coding Philosophy
@@ -125,13 +146,27 @@ This project follows lazy-senior-dev principles:
 - Error messages: actionable, not apologetic (see DESIGN.md tone section)
 
 ### Data Lifecycle
-- `deleteProfile()` in `src/core/profiles/queries.ts` is the canonical account-deletion function ([ADR-0016](decisions/ADR-0016-account-deletion-keeps-partner-history.md)). In one transaction it deletes the user's personal data (profile, availability, goals, the feedback they gave, notifications, sign-in data, calendar feed, Google Calendar connection — revoked at Google first) — but **keeps partners' history**: shared sessions and their notes are reassigned to the `deleted-user` placeholder, upcoming ones are cancelled with a notification, and feedback prompts naming the user are deleted.
+- `deleteProfile()` in `src/core/profiles/queries.ts` is the canonical account-deletion function ([ADR-0016](decisions/ADR-0016-account-deletion-keeps-partner-history.md)). In one transaction it deletes the user's personal data (profile, availability, goals, the feedback they gave, notifications, sign-in data, calendar feed, Google Calendar connection — revoked at Google first) — but **keeps partners' history**: shared sessions and their notes are reassigned to the `deleted-user` placeholder, upcoming ones are cancelled with a notification, and every partner notification about the user's sessions (feedback prompts, confirm requests, request-expired notes, session reminders) is deleted, so none names them, and a leaving mentor's room link (`sessions.video_url`) is cleared from every session they mentored, past and cancelled alike.
 - When adding a new table or storing new user-associated data, decide which side it falls on — the user's own data (delete it, or cascade from `users`) or shared history (keep it, reassigned) — and update `deleteProfile()` and the Privacy Policy to match.
+
+### Pair history
+- `getSessionsBetween(viewerId, partnerId)` (`src/core/booking/queries.ts`) backs "Your sessions with {name}" on the session page (#225). It shows only what both people can already open on each session: date, status, linked goal titles and a preview of the shared notes. The label uses the **viewer's own** "did it happen?" answer; the other person's stays private (ADR-0025). It returns nothing when either side is the `deleted-user` placeholder, because that one id stands for every deleted account. A mentee's profile (headline, bio, links) is not shown to mentors: that would change the Privacy Policy and needs an RFC.
+
+### Safety (report, block, hide)
+- Rules live in `src/core/safety/` ([RFC-0018](product/rfc/RFC-0018-report-block-hide.md), [ADR-0027](decisions/ADR-0027-report-block-hide.md)); the pure parts (reasons, limits, retention, the ops script's arguments) in `src/lib/safety.ts`.
+- **Blocks are silent and two-way.** `getProfileWithUser(slug, viewerId)` and `getMentors(filters, viewerId)` filter out anyone the viewer has blocked or been blocked by, so they look like a missing profile; pass the viewer wherever a page lists or shows people. Booking checks the block inside `bookSlot()`'s per-mentor lock, and `blockUser()` takes the same lock for both people, so a block and a booking can't cross. A block cancels the pair's open requests and upcoming sessions through `updateSessionStatus()` plus the calendar outbox, with no reason, then sends the normal cancel notice.
+- **Hide is operator-only** (`pnpm ops:hide`, `scripts/ops-hide.ts`): `profiles.hidden_at` takes a mentor off Explore and their page (except for the owner) and stops anyone paused from booking. There is no admin page, on purpose: no new permission level.
+- **Reports** are rate-limited to 5 per reporter per 24 hours, counted under a per-reporter lock; a session id is kept only when the two people share that session. Each report emails `OPERATOR_EMAIL` (else the legal contact). The daily cron deletes reports resolved more than 12 months ago; open ones stay.
 
 ### Notifications & Feedback
 - The bell lists unread notifications: **action** ones (to do) first, then **info** ones (to know). Info items are marked read when opened; action items when the action is taken.
 - The post-session feedback prompt is issued **once per participant per session** by `issueFeedbackPrompts()` — from the daily cron and when a mentor completes a session ([ADR-0017](decisions/ADR-0017-feedback-prompt-once.md)). Feedback is open from a session's end for 7 days, on every surface ([ADR-0018](decisions/ADR-0018-one-feedback-window.md)), and one rating per person is enforced by the database ([ADR-0020](decisions/ADR-0020-one-rating-per-person.md)).
+- The day-before reminder is issued **once per participant per confirmed session** by `issueSessionReminders()` (`src/core/booking/session-reminders.ts`), from the same daily cron, before the feedback prompts. Each run covers sessions starting 12–38 hours later: one day plus a 2-hour overlap with the next run, so a cron that fires late in its hour leaves no gap and every session falls into at least one run (`src/lib/session-reminders.ts`). It uses the same claim-then-send pattern as the feedback prompt: the `session_reminder` notification is the record, so a session in two runs is still reminded once (#211). A transient email failure is retried once in the same run; if that fails too, the claim is undone and the reminder is counted as `lost`. It is not retried reliably: only a session still inside the next run's window (the 2-hour overlap) gets another try. The same goes for pairs `deferred` past the run budget. Any lost, deferred or undeliverable reminder fails the cron run with a 500, so it shows in Vercel's cron view.
+- A mentor's own video link (`profiles.video_url`) is private ([ADR-0026](decisions/ADR-0026-mentor-video-link.md)). Confirming copies it onto the session's `video_url` if the session has none, so calendar sync skips Google Meet. Changing it updates upcoming confirmed sessions with no link or the previous own link (`applyMentorVideoLink()`). Queries that show a profile to someone else select `publicProfileColumns`, which leave it out.
 - Status changes (confirm, cancel, complete) run the same emails and notifications from the app and from email links (`runTransitionEffects()`).
+- `updateSessionStatus(id, { from, to })` only writes while the session is still in `from`. When it returns nothing, someone else changed the session first (the expiry job, another tab): the routes answer 409 and skip emails, notifications and calendar sync. A request that has expired by `isRequestExpired()` (start time passed, or 7 days old) can't be confirmed, even before the daily job marks it (#230).
+- Unanswered requests expire in the daily cron (`expireRequests()`, ADR-0025). Both people get an in-app note and the mentee an email, but only for requests that fell due in the last 48 hours (`shouldNotifyExpiry()`); older ones, like the backlog on the first run, expire silently.
+- `pnpm metrics:baseline [--since=YYYY-MM-DD]` prints the #230 baseline: aggregate counts only, read-only. With fewer than 3 mentors, everything except requests, held and pairs with 2+ held prints as "suppressed (fewer than 3 mentors)" (`baselineTable()`).
 
 ### Calendar sync (RFC-0012)
 - Status changes queue a reconcile row per connected participant in the same transaction (`enqueueSessionSync()`). `drainCalendar()` in `src/modules/calendar/drain.ts` pushes them to Google: inline in `after()` (before the confirmation email, so it carries the Meet link), and from the daily `GET /api/calendar/drain` cron as a backstop.
