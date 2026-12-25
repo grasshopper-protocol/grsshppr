@@ -80,11 +80,6 @@ export async function getSessionById(id: string) {
 }
 
 export async function getSessionWithUsers(id: string) {
-  const mentorAlias = db
-    .select({ id: users.id, name: users.name, image: users.image })
-    .from(users)
-    .as("mentor");
-
   // ponytail: two joins to same table needs raw query or separate fetches — doing separate for clarity
   const session = await getSessionById(id);
   if (!session) return null;

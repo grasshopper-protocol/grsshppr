@@ -22,7 +22,9 @@ export function BookSessionForm({ mentorId }: { mentorId: string }) {
   const router = useRouter();
   const [slots, setSlots] = useState<Slot[]>([]);
   const [selected, setSelected] = useState<Slot | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Which mentor's slots are loaded; loading until it matches the current one.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const loading = loadedFor !== mentorId;
   const [loadingMore, setLoadingMore] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +36,6 @@ export function BookSessionForm({ mentorId }: { mentorId: string }) {
   const DAYS_PER_PAGE = 7;
 
   useEffect(() => {
-    setLoading(true);
     fetch(`/api/availability/${mentorId}?days=${DAYS_PER_PAGE}`)
       .then((r) => r.json())
       .then((data) => {
@@ -42,7 +43,7 @@ export function BookSessionForm({ mentorId }: { mentorId: string }) {
         setHasMore(data.hasMore ?? false);
         setDaysLoaded(DAYS_PER_PAGE);
       })
-      .finally(() => setLoading(false));
+      .finally(() => setLoadedFor(mentorId));
 
     // Fetch mentee's active goals
     fetch("/api/goals")
