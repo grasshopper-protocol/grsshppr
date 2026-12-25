@@ -1,10 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { X, UserCircle, CalendarDots } from "@phosphor-icons/react";
 
 const DISMISS_KEY = "grasshopper:profile-nudge-dismissed";
+const listeners = new Set<() => void>();
+const subscribe = (fn: () => void) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
 
 interface ProfileNudgeProps {
   role: "mentor" | "mentee";
@@ -21,11 +26,12 @@ export function ProfileNudge({
   hasExpertise,
   hasAvailability,
 }: ProfileNudgeProps) {
-  const [dismissed, setDismissed] = useState(true); // start hidden to avoid flash
-
-  useEffect(() => {
-    setDismissed(localStorage.getItem(DISMISS_KEY) === "true");
-  }, []);
+  // Hidden on the server and during hydration (no flash), then read from storage.
+  const dismissed = useSyncExternalStore(
+    subscribe,
+    () => localStorage.getItem(DISMISS_KEY) === "true",
+    () => true,
+  );
 
   if (dismissed) return null;
 
@@ -53,7 +59,7 @@ export function ProfileNudge({
 
   function dismiss() {
     localStorage.setItem(DISMISS_KEY, "true");
-    setDismissed(true);
+    listeners.forEach((fn) => fn());
   }
 
   return (
