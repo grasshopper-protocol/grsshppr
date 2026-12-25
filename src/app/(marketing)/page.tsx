@@ -151,8 +151,9 @@ export default async function Home() {
             <h3 className="text-sm font-medium text-foreground">Sessions in your calendar</h3>
             <p className="text-sm text-muted-foreground">
               Subscribe to your sessions from any calendar app with a private link. Or connect Google Calendar:
-              when a session is confirmed, Grsshppr adds it to your own calendar as a private event with a
-              Google Meet link, updates it if it changes, and removes it if it&apos;s cancelled. We only touch
+              when a session is confirmed, Grsshppr adds it to your own calendar as a private event with the
+              session&apos;s video link (Google Meet, or your mentor&apos;s own link), updates it if it changes, and
+              removes it if it&apos;s cancelled. We only touch
               the events we create — we never read your other events or add anyone&apos;s email address — and
               you can disconnect at any time in Settings.
             </p>
