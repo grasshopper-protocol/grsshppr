@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { connectGoogleHref } from "@/lib/calendar/return-path";
 import { CalendarCheck, CalendarPlus, ArrowClockwise, ArrowsClockwise, GoogleLogo } from "@phosphor-icons/react";
 
@@ -35,6 +36,7 @@ export function SessionActions({
   const [showRescheduleForm, setShowRescheduleForm] = useState(false);
   const [rescheduleError, setRescheduleError] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const reasonId = useId();
 
   async function updateStatus(newStatus: string, extras?: Record<string, string>) {
     setLoading(true);
@@ -186,11 +188,15 @@ export function SessionActions({
           {showCancelForm && (
             <div className="space-y-2 rounded-md border border-border p-3">
               <p className="text-sm font-medium">Cancel this session?</p>
+              <Label htmlFor={reasonId} className="text-sm font-normal">
+                Reason <span className="text-muted-foreground">(optional, {partnerName} will see it)</span>
+              </Label>
               <input
+                id={reasonId}
                 type="text"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="Reason (optional, max 200 chars)"
+                placeholder="Up to 200 characters"
                 maxLength={200}
                 className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />

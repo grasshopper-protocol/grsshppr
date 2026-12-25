@@ -10,11 +10,11 @@ import { CalendarCheck, GoogleLogo, X } from "@phosphor-icons/react";
 const COPY = {
   dashboard: {
     title: "Put your sessions in your calendar",
-    body: "Connect Google Calendar and confirmed sessions appear there automatically, with a Google Meet link — and disappear if they're cancelled.",
+    body: "Connect Google Calendar and confirmed sessions appear there automatically, with the session's video link — and disappear if they're cancelled.",
   },
   booking: {
     title: "Get this session in your calendar",
-    body: "Connect Google Calendar and it appears there as soon as it's confirmed, with a Google Meet link.",
+    body: "Connect Google Calendar and it appears there as soon as it's confirmed, with the session's video link.",
   },
 };
 

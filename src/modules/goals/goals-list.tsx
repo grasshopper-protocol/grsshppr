@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { mentorMomentum } from "@/lib/mentor-momentum";
 import { Badge } from "@/components/ui/badge";
 import type { Mentor } from "@/types";
 import {
@@ -41,6 +42,8 @@ export function GoalsList() {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [mentors, setMentors] = useState<Mentor[]>([]);
   const [lastSessionByMentor, setLastSessionByMentor] = useState<Record<string, string>>({});
+  // When the data arrived: "days ago" is measured from here, not read during render (#258)
+  const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -54,6 +57,7 @@ export function GoalsList() {
         setGoals(goals ?? []);
         setMentors(mentors ?? []);
         setLastSessionByMentor(lastSessionByMentor ?? {});
+        setLoadedAt(Date.now());
       });
   }, []);
 
@@ -172,6 +176,7 @@ export function GoalsList() {
                         mentorId={goal.mentorId}
                         mentors={mentors}
                         lastSessionByMentor={lastSessionByMentor}
+                        now={loadedAt}
                         goalStatus={goal.status}
                       />
                     )}
@@ -247,22 +252,18 @@ function MentorMomentum({
   mentorId,
   mentors,
   lastSessionByMentor,
+  now,
   goalStatus,
 }: {
   mentorId: string;
   mentors: Mentor[];
   lastSessionByMentor: Record<string, string>;
+  now: number | null;
   goalStatus: string;
 }) {
   const mentor = mentors.find((m) => m.mentorId === mentorId);
   const lastSession = lastSessionByMentor[mentorId];
-  const daysAgo = lastSession
-    ? Math.floor((Date.now() - new Date(lastSession).getTime()) / (1000 * 60 * 60 * 24))
-    : null;
-
-  // ponytail: thresholds — 14d amber, 21d rebook CTA
-  const isStale = daysAgo !== null && daysAgo > 14;
-  const needsRebook = daysAgo !== null && daysAgo > 21;
+  const { daysAgo, isStale, needsRebook } = mentorMomentum(lastSession, now);
 
   if (goalStatus !== "active") {
     // Only show momentum for active goals
