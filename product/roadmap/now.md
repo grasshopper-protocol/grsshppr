@@ -17,38 +17,6 @@ Set in the December 2026 roadmap review ([#228](https://github.com/grasshopper-p
   shows what that experience looks like. The prototype shapes everything in
   **Next**.
 
-## Every session has a place to meet
-- **Mentors can use their own video link, and both people get a reminder email
-  the day before.** Owner: natos · [#211](https://github.com/grasshopper-protocol/grsshppr/issues/211). _Why now:_ without Google Calendar
-  there's no meeting link at all, and there are no reminders. The crons run once
-  a day, so the reminder is a day-before email.
-
-## Fix the loop bugs
-- Overlapping and out-of-hours bookings [#193](https://github.com/grasshopper-protocol/grsshppr/issues/193), one-click "reschedule" that
-  cancels [#209](https://github.com/grasshopper-protocol/grsshppr/issues/209), a negative "last session" date [#213](https://github.com/grasshopper-protocol/grsshppr/issues/213), starting without a
-  proper auth secret [#190](https://github.com/grasshopper-protocol/grsshppr/issues/190), and two calendar drains working one row
-  [#194](https://github.com/grasshopper-protocol/grsshppr/issues/194). Owner: natos. _Why now:_ each one breaks trust in the loop.
-- **Lint runs again.** TypeScript is held at 6.0.x until `typescript-eslint`
-  supports TypeScript 7 [#202](https://github.com/grasshopper-protocol/grsshppr/issues/202).
-
-## Count what really happened
-- **After a session, ask whether it happened. Expire requests nobody answered,
-  and tell the mentee.** Take a first baseline from aggregate counts. Owner:
-  natos · [#230](https://github.com/grasshopper-protocol/grsshppr/issues/230). _Why now:_ every confirmed session is counted as completed,
-  no-shows included, so the six-month target can't be measured.
-
-## Basic safety
-- **Report and block on profiles and sessions, and an operator "hide
-  profile".** Owner: natos · [#231](https://github.com/grasshopper-protocol/grsshppr/issues/231). _Why now:_ strangers meet 1:1 on video
-  with no way to report anyone.
-
-## Lighter process
-- **Community-informed, founder-led.** Features need an issue and a short design
-  note. RFCs only for personal data, destructive schema changes, security,
-  dependencies and governance. Owner: natos · [#232](https://github.com/grasshopper-protocol/grsshppr/issues/232) (needs one governance
-  RFC). _Why now:_ the ceremony costs more than it protects for a team this
-  size.
-
 ## Finish calendar verification, then freeze
 - Submit Google OAuth verification ([checklist](../google-oauth-verification.md)),
   then take on no new calendar features. Owner: natos · [#142](https://github.com/grasshopper-protocol/grsshppr/issues/142).
@@ -62,6 +30,14 @@ Set in the December 2026 roadmap review ([#228](https://github.com/grasshopper-p
 > ([decisions/LOG.md](../../decisions/LOG.md)) or the release notes, not here.
 
 ## Recently shipped (moved out of Now)
+
+**2026-12-18 → 2026-12-25. Unreleased; see the [CHANGELOG](../../CHANGELOG.md#unreleased).**
+
+- **Every session has a place to meet:** mentors add their own video link, copied onto sessions they confirm and kept private; both people get a reminder 12–38 hours before ([#211](https://github.com/grasshopper-protocol/grsshppr/issues/211), [ADR-0026](../../decisions/ADR-0026-mentor-video-link.md)).
+- **Count what really happened:** "did it happen?" after each session, unanswered requests expire, and profiles show sessions *held* ([#230](https://github.com/grasshopper-protocol/grsshppr/issues/230), [ADR-0025](../../decisions/ADR-0025-session-outcomes.md)). Baseline: `pnpm metrics:baseline`.
+- **Basic safety:** report and block from profiles and sessions, and an operator pause ([#231](https://github.com/grasshopper-protocol/grsshppr/issues/231), [RFC-0018](../rfc/RFC-0018-report-block-hide.md), [ADR-0027](../../decisions/ADR-0027-report-block-hide.md)).
+- **Loop bugs fixed:** overlapping bookings ([#193](https://github.com/grasshopper-protocol/grsshppr/issues/193)), reschedule without asking ([#209](https://github.com/grasshopper-protocol/grsshppr/issues/209)), a negative "last session" date ([#213](https://github.com/grasshopper-protocol/grsshppr/issues/213)), two calendar syncs on one row ([#194](https://github.com/grasshopper-protocol/grsshppr/issues/194)), starting without an auth secret ([#190](https://github.com/grasshopper-protocol/grsshppr/issues/190)). Lint runs again, with TypeScript held at 6.0.x ([#202](https://github.com/grasshopper-protocol/grsshppr/issues/202)).
+- **Lighter process:** community-informed, founder-led; features need a design note, RFCs only where risk calls for one ([#232](https://github.com/grasshopper-protocol/grsshppr/issues/232), [RFC-0016](../rfc/RFC-0016-lighter-process.md)). Privacy Policy updated for the above ([RFC-0017](../rfc/RFC-0017-privacy-policy-update-dec-2026.md)). CI runs on every PR, stacked ones too (#250).
 
 **2026-10-25 → 2026-12-18. Unreleased; see the [CHANGELOG](../../CHANGELOG.md#unreleased).**
 
