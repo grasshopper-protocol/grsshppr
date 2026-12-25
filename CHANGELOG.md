@@ -27,6 +27,10 @@ is cut.
 - "Did it happen?" after each session; unanswered requests expire at the start
   time or after 7 days; `pnpm metrics:baseline` prints aggregate counts
   ([ADR-0025](decisions/ADR-0025-session-outcomes.md), #240, #241, closes #230).
+- "Your sessions with {name}" on each session page: the pair's other sessions,
+  newest first, with status, linked goals and a preview of the shared notes, for
+  both people and on requests too. It shows only what both can already open; a
+  held session's label uses the viewer's own answer (#256, closes #225).
 
 ### Changed (2026-12-18 → 2026-12-25)
 - Profiles and dashboards count sessions *held*, from the mentor's own answers,
