@@ -18,7 +18,7 @@ const REPO = "https://github.com/grasshopper-protocol/grsshppr";
 
 export default function TermsOfServicePage() {
   return (
-    <LegalPage title="Terms of Service" updated="25 October 2026">
+    <LegalPage title="Terms of Service" updated="25 December 2026">
       <p>
         These terms apply to your use of Grsshppr at grsshppr.org (&ldquo;the service&rdquo;),
         operated by <strong className="text-foreground">{LEGAL_OPERATOR}</strong> in Singapore
@@ -105,7 +105,8 @@ export default function TermsOfServicePage() {
         <p>
           You can delete your account at any time in Settings. We may suspend or remove accounts or
           content that break these terms or put others at risk, and will tell you why unless doing
-          so would be unsafe or unlawful.
+          so would be unsafe or unlawful. We may pause your account, so your profile is hidden and you
+          can&apos;t book or be booked, while we look into a report.
         </p>
       </LegalSection>
 

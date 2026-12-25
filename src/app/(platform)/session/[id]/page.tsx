@@ -16,6 +16,8 @@ import { feedbackState } from "@/lib/feedback-prompts";
 import { LocalTime } from "@/components/local-time";
 import { isTimeToJoin } from "@/lib/booking-dates";
 import { sessionsInGoogleCalendar, shouldOfferCalendarConnect } from "@/modules/calendar/connection-queries";
+import { SafetyActions } from "@/core/safety/safety-actions";
+import { isDeletedUser } from "@/lib/account-deletion";
 
 type Params = Promise<{ id: string }>;
 
@@ -180,6 +182,13 @@ export default async function SessionPage({
       <div className="mt-8">
         <SessionNotes sessionId={session.id} />
       </div>
+
+      {/* Report and block (RFC-0018): history stays visible after a block */}
+      {!isDeletedUser(partner.id) && (
+        <div className="mt-8 border-t border-border pt-4">
+          <SafetyActions userId={partner.id} name={partner.name} sessionId={session.id} />
+        </div>
+      )}
     </div>
   );
 }

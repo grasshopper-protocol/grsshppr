@@ -1,4 +1,4 @@
-import { eq, and, or, sql, inArray, getTableColumns } from "drizzle-orm";
+import { eq, and, or, sql, inArray, isNull, not, getTableColumns } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles, users, sessions, availability, goals, notifications } from "@/lib/db/schema";
 import { slugify, nextAvailableSlug } from "@/lib/slug";
@@ -12,6 +12,7 @@ import { createNotification, resolveNotification } from "@/core/notifications/qu
 import { lockPrompt } from "@/core/booking/feedback-prompts";
 import { promptKey } from "@/lib/feedback-prompts";
 import { reminderKey } from "@/lib/session-reminders";
+import { blockedWith } from "@/core/safety/queries";
 
 /**
  * Every profile column except the mentor's private video link (ADR-0026). Use
@@ -19,7 +20,7 @@ import { reminderKey } from "@/lib/session-reminders";
  * link can't leak onto a public page.
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-const { videoUrl: _privateVideoUrl, ...publicProfileColumns } = getTableColumns(profiles);
+const { videoUrl: _privateVideoUrl, hiddenAt: _hiddenAt, ...publicProfileColumns } = getTableColumns(profiles);
 
 // Collision ceiling: linear scan with LIKE prefix. Fine for <10k profiles.
 async function uniqueSlug(name: string, excludeProfileId?: string) {
@@ -58,7 +59,18 @@ export async function getUserTimeZone(userId: string): Promise<string | null> {
   return row?.timezone ?? null;
 }
 
-export async function getProfileWithUser(slug: string) {
+/**
+ * One person's public profile. `null` when it's hidden by the operator (except
+ * to its owner) or when the viewer and the person have blocked each other
+ * (RFC-0018 §2–3), so both look exactly like a profile that doesn't exist.
+ */
+export async function getProfileWithUser(slug: string, viewerId?: string) {
+  const visible = viewerId
+    ? and(
+        or(isNull(profiles.hiddenAt), eq(profiles.userId, viewerId)),
+        not(blockedWith(viewerId, profiles.userId))
+      )
+    : isNull(profiles.hiddenAt);
   const result = await db
     .select({
       profile: publicProfileColumns,
@@ -66,7 +78,7 @@ export async function getProfileWithUser(slug: string) {
     })
     .from(profiles)
     .innerJoin(users, eq(profiles.userId, users.id))
-    .where(eq(profiles.slug, slug))
+    .where(and(eq(profiles.slug, slug), visible))
     .limit(1);
   return result[0] ?? null;
 }
@@ -216,8 +228,10 @@ export type ExploreFilters = {
   available?: boolean;
 };
 
-export async function getMentors(filters: ExploreFilters = {}) {
-  const conditions = [eq(profiles.role, "mentor")];
+/** Explore: never a hidden mentor, nor one the viewer has blocked or been blocked by (RFC-0018). */
+export async function getMentors(filters: ExploreFilters = {}, viewerId?: string) {
+  const conditions = [eq(profiles.role, "mentor"), isNull(profiles.hiddenAt)];
+  if (viewerId) conditions.push(not(blockedWith(viewerId, profiles.userId)));
 
   if (filters.available) {
     conditions.push(eq(profiles.available, true));

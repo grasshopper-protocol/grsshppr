@@ -1,13 +1,13 @@
 import { eq, or, and, desc, count, gt, lt, lte, ne, inArray, notInArray, sql, isNull, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { sessions, users, sessionFeedback, sessionOutcomes, profiles, availability } from "@/lib/db/schema";
+import { sessions, users, sessionFeedback, sessionOutcomes, profiles, availability, blocks } from "@/lib/db/schema";
 import { DELETED_USER } from "@/lib/account-deletion";
 import { FEEDBACK_WINDOW_MS } from "@/lib/feedback-prompts";
 import { SLOT_HOLDING_STATUSES, isOfferedSlot } from "@/lib/booking-dates";
 
 export type BookSlotResult =
   | { ok: true; session: typeof sessions.$inferSelect }
-  | { ok: false; reason: "not_offered" | "taken" };
+  | { ok: false; reason: "not_offered" | "taken" | "blocked" };
 
 /**
  * Book a slot, re-checking on the server what the booking form offered (#193):
@@ -33,6 +33,20 @@ export async function bookSlot(data: {
 
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`booking:${data.mentorId}`}))`);
+    // Checked under the same lock blockUser() takes, so a block and a booking
+    // can't cross: one of them sees the other (RFC-0018 §2)
+    const [blocked] = await tx
+      .select({ blockerId: blocks.blockerId })
+      .from(blocks)
+      .where(
+        or(
+          and(eq(blocks.blockerId, data.mentorId), eq(blocks.blockedId, data.menteeId)),
+          and(eq(blocks.blockerId, data.menteeId), eq(blocks.blockedId, data.mentorId))
+        )
+      )
+      .limit(1);
+    if (blocked) return { ok: false as const, reason: "blocked" as const };
+
     const [clash] = await tx
       .select({ id: sessions.id })
       .from(sessions)
