@@ -54,8 +54,9 @@ and the demo video from §4.
 > Grsshppr is a free, open-source mentoring platform. When a mentor confirms a
 > 1:1 session, a participant who has connected Google Calendar gets that
 > session as an event in their own calendar: created on confirmation, updated
-> if it changes, and deleted if it's cancelled. The event includes a Google
-> Meet link for the session.
+> if it changes, and deleted if it's cancelled. The event includes the
+> session's video link: a Google Meet link, or the mentor's own video link if
+> they've set one.
 >
 > We request `calendar.events.owned` because we only create, update and delete
 > the events Grsshppr itself makes, on the user's own primary calendar. We
@@ -84,24 +85,29 @@ sessions must block the person's real schedule.
 Record on production with an allow-listed account. Keep the browser's address
 bar visible throughout.
 
-1. **Homepage:** scroll to "Sessions in your calendar"; show the Privacy
-   Policy link.
-2. **Sign in** to Grsshppr.
-3. **Settings → Calendar → Connect Google Calendar.**
+1. **Homepage:** scroll to "Sessions in your calendar"; show the link
+   "How we handle your calendar data".
+2. **Sign in** to Grsshppr as the mentor.
+3. **Settings:** scroll to the **Calendar** section; under **Google Calendar**,
+   click **Connect Google Calendar**.
 4. **Google's consent screen:** pause. Show the app name **Grsshppr**, zoom on
    the address bar showing `client_id=` (Google requires the client ID to be
    visible), and show the requested permission. Continue.
 5. **Back in Settings:** "Connected as …".
-6. **Create:** as the mentor, confirm a requested session. Switch to Google
-   Calendar: the private event "Grsshppr session with …" appears with a Meet
-   link. Open it to show there are no attendees.
-7. **Join:** back on the session page, show **Join video call**.
-8. **Delete:** cancel the session; the event disappears from Google Calendar.
-9. **Revoke:** Settings → **Disconnect**, then show Grsshppr gone from
-   myaccount.google.com → Third-party connections.
+6. **Create:** open the requested session and click **Confirm session**.
+   Switch to Google Calendar: the private event "Grsshppr session with …"
+   appears with a Meet link. Open it to show there are no guests.
+7. **Join:** back on the session page, refresh once (the Meet link arrives from
+   Google a few seconds after confirming), then show **Join video call**.
+8. **Delete:** click **Cancel**, give a reason, then **Confirm cancel**. Refresh
+   Google Calendar: the event is gone.
+9. **Revoke:** in Settings click **Disconnect** and confirm, then show Grsshppr
+   gone from myaccount.google.com → Third-party connections.
 
 You need two accounts (a connected mentor and a mentee) and a requested session
 at least two days ahead.
+The mentor must have **no** video link in their profile, or no Meet link is
+created (mentors' own links take its place, #211).
 
 ## 5. After submitting
 
