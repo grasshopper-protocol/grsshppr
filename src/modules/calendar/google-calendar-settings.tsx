@@ -119,8 +119,8 @@ export function GoogleCalendarSettings({ onStatus }: { onStatus?: (s: GoogleCale
       {!c && (
         <>
           <p className="mt-1 text-sm text-muted-foreground">
-            Sessions appear as soon as they&apos;re confirmed, disappear if they&apos;re cancelled, and come with a
-            Google Meet link. Grsshppr only manages the events for your sessions — it doesn&apos;t read your other
+            Sessions appear as soon as they&apos;re confirmed, disappear if they&apos;re cancelled, and come with the
+            session&apos;s video link (Google Meet, or the mentor&apos;s own link). Grsshppr only manages the events for your sessions — it doesn&apos;t read your other
             events, and adds no one&apos;s email address.
           </p>
           <a href="/api/calendar/connect/google" className={cn(buttonVariants({ variant: "outline", className: "mt-3" }))}>
