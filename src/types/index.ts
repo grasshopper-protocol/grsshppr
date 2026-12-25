@@ -20,5 +20,5 @@ export type Session = {
   startsAt: Date;
   endsAt: Date;
   status: string;
-  videoUrl?: string | null; // the Google Meet link, when calendar sync created one (RFC-0012)
+  videoUrl?: string | null; // the mentor's own link (ADR-0026) or the Google Meet link calendar sync created (RFC-0012)
 };
