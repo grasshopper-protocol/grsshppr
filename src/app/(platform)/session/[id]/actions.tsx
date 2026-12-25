@@ -192,7 +192,7 @@ export function SessionActions({
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Reason (optional, max 200 chars)"
                 maxLength={200}
-                className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />
               <div className="flex gap-2">
                 <Button size="sm" variant="destructive" onClick={handleCancel} disabled={loading}>
