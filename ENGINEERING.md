@@ -69,6 +69,19 @@ Note (module)
   → belongs to Session
   → collaborative (both mentor and mentee can edit)
   → persists after session ends
+
+Report (safety — RFC-0018, ADR-0027)
+  → reporter, reported person and optional Session (each set to null when
+    deleted, so the record survives an account deletion)
+  → has reason, optional details, status (open | actioned | dismissed)
+  → read only by the operator; kept 12 months after it's resolved
+
+Block (safety — RFC-0018, ADR-0027)
+  → a (blocker, blocked) pair; applies both ways and is silent
+  → deleted when either person deletes their account
+
+Profile.hidden_at — set by the operator: a hidden mentor can't be found or
+booked, a hidden mentee can't book (RFC-0018 §3)
 ```
 
 ## Coding Philosophy
