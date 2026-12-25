@@ -15,6 +15,7 @@ import {
 import { Fingerprint, Trash, Key } from "@phosphor-icons/react";
 import { authClient } from "@/lib/auth-client";
 import { CalendarFeedSettings } from "@/modules/calendar/feed-settings";
+import { BlockedPeople } from "@/core/safety/blocked-people";
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -156,6 +157,8 @@ export default function SettingsPage() {
       </div>
 
       <CalendarFeedSettings />
+
+      <BlockedPeople />
 
       <div className="mt-10 border-t pt-6">
         <h2 className="text-lg font-semibold tracking-tight text-destructive">

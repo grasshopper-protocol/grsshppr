@@ -18,7 +18,7 @@ const REPO = "https://github.com/grasshopper-protocol/grsshppr";
 
 export default function PrivacyPolicyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="24 December 2026">
+    <LegalPage title="Privacy Policy" updated="25 December 2026">
       <p>
         Grsshppr (&ldquo;Grsshppr&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) is a free, open-source
         mentoring platform at grsshppr.org. This policy explains what personal data we collect, why,
@@ -65,6 +65,11 @@ export default function PrivacyPolicyPage() {
             as requests, confirmations, cancellations, a reminder before a session, and a note when a
             request expires.
           </li>
+          <li>
+            <strong className="text-foreground">Reports and blocks</strong>: if you report someone, we
+            keep your report: who you reported, the reason you picked, anything you wrote and, if you
+            made it from a session, which session. If you block someone, we keep that you blocked them.
+          </li>
         </LegalList>
         <p>
           We do <strong className="text-foreground">not</strong> use analytics, advertising or
@@ -78,6 +83,10 @@ export default function PrivacyPolicyPage() {
           <li>To show profiles, match mentors and mentees, and book and manage sessions.</li>
           <li>To send you emails and notifications about your sessions.</li>
           <li>To keep the service safe, prevent abuse and fix problems.</li>
+          <li>
+            We use reports to keep people safe and enforce our Terms. We use blocks only to keep you and
+            the person you blocked apart.
+          </li>
         </LegalList>
         <p>
           We use your data only for these purposes. If you are in the EU or UK, our legal bases are
@@ -118,6 +127,10 @@ export default function PrivacyPolicyPage() {
             with the link can see the times of your confirmed sessions and the names of the people you
             meet — never email addresses or goals. We store only a scrambled (hashed) form of the link;
             you can replace it or turn it off in Settings at any time.
+          </li>
+          <li>
+            <strong className="text-foreground">Reports and blocks stay private.</strong> The person you
+            report or block is not told. Only the operator reads reports.
           </li>
         </LegalList>
       </LegalSection>
@@ -207,6 +220,10 @@ export default function PrivacyPolicyPage() {
           any feedback they gave are kept for them. If you are a mentor, your meeting link is removed
           from your profile and from your sessions. Copies may persist in encrypted backups and
           provider logs for a short period before they are overwritten.
+        </p>
+        <p>
+          We keep a report for 12 months after we&apos;ve dealt with it, even if you or the person you
+          reported delete your account. Blocks are deleted when either of you deletes your account.
         </p>
       </LegalSection>
 

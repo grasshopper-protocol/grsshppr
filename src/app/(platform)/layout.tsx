@@ -7,6 +7,7 @@ import { UserMenu } from "@/components/user-menu";
 import { MobileNav } from "@/components/mobile-nav";
 import { NotificationBell } from "@/components/notification-bell";
 import { CalendarConnectedNotice } from "@/modules/calendar/connected-notice";
+import { PausedBanner } from "@/core/safety/paused-banner";
 
 export default function PlatformLayout({
   children,
@@ -56,6 +57,9 @@ export default function PlatformLayout({
       </header>
       <main className="flex-1">
         <div className="mx-auto max-w-5xl px-4 py-8">
+          <Suspense>
+            <PausedBanner />
+          </Suspense>
           <Suspense>
             <CalendarConnectedNotice />
           </Suspense>

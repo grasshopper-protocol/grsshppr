@@ -23,6 +23,7 @@ import { BookSessionForm } from "@/core/booking/book-session-form";
 import { shouldOfferCalendarConnect } from "@/modules/calendar/connection-queries";
 import { CalendarConnectNudge } from "@/modules/calendar/connect-nudge";
 import { LocalTime } from "@/components/local-time";
+import { SafetyActions } from "@/core/safety/safety-actions";
 
 type Params = Promise<{ id: string }>;
 
@@ -32,7 +33,8 @@ export async function generateMetadata({
   params: Params;
 }): Promise<Metadata> {
   const { id } = await params;
-  const data = await getProfileWithUser(id);
+  const session = await auth.api.getSession({ headers: await headers() });
+  const data = await getProfileWithUser(id, session?.user.id);
   if (!data || data.profile.role !== "mentor") return {};
   const { profile, user } = data;
   const description = profile.headline ?? `Mentor on Grsshppr`;
@@ -80,13 +82,14 @@ export default async function MentorProfilePage({
   params: Params;
 }) {
   const { id } = await params;
-  const data = await getProfileWithUser(id);
+  const session = await auth.api.getSession({ headers: await headers() });
+  // Hidden or blocked either way: the same "not found" as a missing profile (RFC-0018)
+  const data = await getProfileWithUser(id, session?.user.id);
 
   if (!data || data.profile.role !== "mentor") {
     notFound();
   }
 
-  const session = await auth.api.getSession({ headers: await headers() });
   // Booking is the moment the calendar matters: invite people who could connect it (RFC-0012).
   const offerCalendarConnect = session ? await shouldOfferCalendarConnect(session.user) : false;
   const calendarNudge = offerCalendarConnect && (
@@ -246,6 +249,13 @@ export default async function MentorProfilePage({
               <p className="mt-1 text-sm text-foreground">
                 {goalsAchieved} mentee goal{goalsAchieved !== 1 ? "s" : ""} achieved
               </p>
+            </div>
+          )}
+
+          {/* Report and block (RFC-0018): signed-in people, not on your own profile */}
+          {isLoggedIn && session.user.id !== profile.userId && (
+            <div className="mt-8">
+              <SafetyActions userId={profile.userId} name={user.name} afterBlockHref="/explore" />
             </div>
           )}
 

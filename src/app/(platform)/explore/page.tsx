@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
 import { getMentors } from "@/core/profiles/queries";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -16,11 +18,15 @@ export default async function ExplorePage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
-  const mentors = await getMentors({
-    search: params.search?.slice(0, 200),
-    expertise: params.expertise?.slice(0, 100),
-    available: params.available === "true",
-  });
+  const session = await auth.api.getSession({ headers: await headers() });
+  const mentors = await getMentors(
+    {
+      search: params.search?.slice(0, 200),
+      expertise: params.expertise?.slice(0, 100),
+      available: params.available === "true",
+    },
+    session?.user.id
+  );
 
   return (
     <div>
