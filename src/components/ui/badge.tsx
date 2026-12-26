@@ -14,6 +14,10 @@ const badgeVariants = cva(
           "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
         destructive:
           "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
+        // Status variants (#46): tint background + its -text pair, AA in both themes (ADR-0013)
+        success: "bg-success-subtle text-success-text",
+        warning: "bg-warning-subtle text-warning-text",
+        info: "bg-info-subtle text-info-text",
         outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost:
