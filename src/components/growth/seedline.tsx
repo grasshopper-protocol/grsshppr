@@ -36,3 +36,37 @@ export function Seedline({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/** The homepage's closing line: a seed on the left grows into a sprout mid-page. */
+export function SeedlineWide({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 1440 160"
+      preserveAspectRatio="xMidYMax slice"
+      fill="none"
+      aria-hidden="true"
+      className={cn("block h-40 w-full", className)}
+    >
+      <circle cx={96} cy={130} r={5} className="fill-growth-ring-new" />
+      <path
+        d="M96 130 C 300 130, 560 130, 688 130 C 710 130, 720 122, 720 104 C 720 80, 720 60, 720 40"
+        className="stroke-growth-ring-new"
+        strokeWidth={2.2}
+        strokeLinecap="round"
+      />
+      <path d="M720 130 C 900 130, 1150 131, 1440 130" className="stroke-border" strokeWidth={1.5} strokeLinecap="round" />
+      <path
+        d="M720 66 C 702 42, 668 36, 648 42 C 658 64, 690 76, 720 66 Z"
+        className="fill-growth-ring stroke-growth-ring-new"
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
+      <path
+        d="M720 46 C 738 20, 774 12, 798 20 C 786 46, 752 56, 720 46 Z"
+        className="fill-success-subtle stroke-growth-ring-new"
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
