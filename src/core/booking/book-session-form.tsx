@@ -107,7 +107,7 @@ export function BookSessionForm({ mentorId }: { mentorId: string }) {
   }, {});
 
   return (
-    <div className="mt-8 space-y-4 rounded-lg border border-border p-4">
+    <div className="mt-8 space-y-4 rounded-lg border border-border bg-card p-4">
       <h2 className="text-sm font-medium">Pick a time</h2>
 
       {loading && <p className="text-sm text-muted-foreground">Loading slots…</p>}

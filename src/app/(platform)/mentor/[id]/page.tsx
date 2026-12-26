@@ -293,7 +293,7 @@ export default async function MentorProfilePage({
         {/* Right column — sticky booking sidebar */}
         <aside className="hidden lg:block">
           <div className="sticky top-8">
-            <div className="rounded-lg border p-5">
+            <div className="rounded-lg border bg-card p-5">
               <div className="mb-4 flex items-center gap-2">
                 <span
                   className={`h-2 w-2 rounded-full ${

@@ -9,7 +9,7 @@
      ring + accent only, primary stays near-black. Comments = source primitive. */
   --background: oklch(0.9767 0.0307 33.98);          /* neutral/50 */
   --foreground: oklch(0.1571 0.0070 54.27);          /* neutral/950 */
-  --card: oklch(1 0 0);                               /* white */
+  --card: oklch(0.9933 0.0100 34);                   /* warm near-white, one step above neutral/50 (#281) */
   --card-foreground: oklch(0.1571 0.0070 54.27);     /* neutral/950 */
   --popover: oklch(1 0 0);                            /* white */
   --popover-foreground: oklch(0.1571 0.0070 54.27);  /* neutral/950 */

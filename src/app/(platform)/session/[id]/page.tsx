@@ -102,7 +102,7 @@ export default async function SessionPage({
         </div>
       </div>
 
-      <div className="mt-6 space-y-3 rounded-lg border border-border p-4">
+      <div className="mt-6 space-y-3 rounded-lg border border-border bg-card p-4">
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Date</span>
           <span>

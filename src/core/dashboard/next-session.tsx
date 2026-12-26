@@ -49,7 +49,7 @@ export function NextSession({
     .toUpperCase();
 
   return (
-    <div className="rounded-lg border border-border p-4 transition-colors hover:border-foreground/20">
+    <div className="rounded-lg border border-border bg-card p-4 transition-colors hover:border-foreground/20">
       <Link
         href={`/session/${session.id}`}
         className="flex items-center gap-4"

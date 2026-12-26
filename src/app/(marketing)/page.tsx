@@ -145,7 +145,7 @@ export default async function Home() {
         </div>
 
         {/* Calendar (RFC-0012): what we do with Google data, stated where Google's reviewers and users look */}
-        <div id="calendar" className="mx-auto mt-14 flex max-w-3xl gap-4 rounded-lg border border-border p-5">
+        <div id="calendar" className="mx-auto mt-14 flex max-w-3xl gap-4 rounded-lg border border-border bg-card p-5">
           <CalendarCheck size={24} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden />
           <div className="flex flex-col gap-2">
             <h3 className="text-sm font-medium text-foreground">Sessions in your calendar</h3>

@@ -124,7 +124,7 @@ export function GoalsList() {
           {goals.map((goal) => (
             <div
               key={goal.id}
-              className="rounded-md border border-border px-3 py-2"
+              className="rounded-md border border-border bg-card px-3 py-2"
             >
               {editingId === goal.id ? (
                 /* Inline edit mode */

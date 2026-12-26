@@ -89,7 +89,7 @@ export function GoogleCalendarSettings({ onStatus }: { onStatus?: (s: GoogleCale
       : null;
 
   const disconnectControls = confirming ? (
-    <div className="mt-3 space-y-2 rounded-md border border-border p-3">
+    <div className="mt-3 space-y-2 rounded-md border border-border bg-card p-3">
       <p className="text-sm font-medium">Disconnect Google Calendar?</p>
       <p className="text-sm text-muted-foreground">
         {c?.status === "active"

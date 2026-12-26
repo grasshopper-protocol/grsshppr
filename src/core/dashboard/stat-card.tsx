@@ -22,7 +22,7 @@ export function StatCard({
 }) {
   const Icon = icons[icon];
   return (
-    <div className="rounded-lg border border-border p-4">
+    <div className="rounded-lg border border-border bg-card p-4">
       <div className="flex items-center gap-2 text-muted-foreground">
         <Icon size={14} />
         <span className="text-xs font-medium uppercase tracking-wider">{label}</span>
