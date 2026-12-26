@@ -193,6 +193,20 @@ export async function getPublicHeldSessionCount(mentorId: string) {
   return row?.count ?? 0;
 }
 
+/**
+ * The same public count for many mentors at once, for Explore's cards (#289).
+ * Mentors with no held sessions are left out; callers treat a miss as 0.
+ */
+export async function getPublicHeldSessionCounts(mentorIds: string[]): Promise<Map<string, number>> {
+  if (mentorIds.length === 0) return new Map();
+  const rows = await db
+    .select({ mentorId: sessions.mentorId, count: count() })
+    .from(sessions)
+    .where(and(inArray(sessions.mentorId, mentorIds), isPublicHeldSession()))
+    .groupBy(sessions.mentorId);
+  return new Map(rows.map((r) => [r.mentorId, r.count]));
+}
+
 // Completed sessions in the feedback window that the user hasn't reviewed yet —
 // the same window the emailed prompt uses (ADR-0018), so its link never dead-ends.
 export async function getSessionsNeedingFeedback(userId: string) {
