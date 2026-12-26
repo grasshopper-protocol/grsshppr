@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/growth/empty-state";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CalendarCheck, CalendarDots, GoogleLogo, VideoCamera } from "@phosphor-icons/react/dist/ssr";
 import type { Session } from "@/types";
@@ -112,21 +113,13 @@ export function NextSession({
 }
 
 export function NextSessionEmpty({ isMentor }: { isMentor: boolean }) {
-  return (
-    <div className="rounded-lg border border-dashed border-border p-4 text-center">
-      <CalendarDots size={24} className="mx-auto text-muted-foreground" />
-      <p className="mt-2 text-sm text-muted-foreground">
-        {isMentor ? (
-          "No upcoming sessions. Mentees will book when they're ready."
-        ) : (
-          <>
-            No upcoming sessions.{" "}
-            <Link href="/explore" className="text-foreground underline-offset-4 hover:underline">
-              Find a mentor
-            </Link>
-          </>
-        )}
-      </p>
-    </div>
+  return isMentor ? (
+    <EmptyState title="No upcoming sessions" body="Mentees will book when they're ready." />
+  ) : (
+    <EmptyState
+      title="No upcoming sessions"
+      body="Every session adds a ring."
+      action={{ href: "/explore", label: "Find a mentor" }}
+    />
   );
 }

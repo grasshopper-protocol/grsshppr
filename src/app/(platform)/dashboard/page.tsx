@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { EmptyState } from "@/components/growth/empty-state";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -19,7 +20,7 @@ import { StatCard } from "@/core/dashboard/stat-card";
 import { NextSession, NextSessionEmpty } from "@/core/dashboard/next-session";
 import { sessionsInGoogleCalendar, shouldOfferCalendarConnect } from "@/modules/calendar/connection-queries";
 import { CalendarConnectNudge } from "@/modules/calendar/connect-nudge";
-import { CalendarDots, PencilSimple, ArrowRight, Fire } from "@phosphor-icons/react/dist/ssr";
+import { PencilSimple, ArrowRight, Fire } from "@phosphor-icons/react/dist/ssr";
 import { LocalTime } from "@/components/local-time";
 
 export default async function DashboardPage() {
@@ -520,14 +521,12 @@ function AvailabilityWidget({
         </Link>
       </div>
       {byDay.length === 0 ? (
-        <div className="mt-3 rounded-lg border border-dashed border-border p-4 text-center">
-          <CalendarDots size={24} className="mx-auto text-muted-foreground" />
-          <p className="mt-2 text-sm text-muted-foreground">
-            No availability set.{" "}
-            <Link href="/settings/availability" className="text-foreground underline-offset-4 hover:underline">
-              Configure your schedule
-            </Link>
-          </p>
+        <div className="mt-3">
+          <EmptyState
+            title="No availability set"
+            body="Mentees can only book times you offer."
+            action={{ href: "/settings/availability", label: "Set your schedule" }}
+          />
         </div>
       ) : (
         <div className="mt-3 grid gap-1.5">

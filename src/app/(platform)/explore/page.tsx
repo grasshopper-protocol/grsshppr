@@ -5,6 +5,7 @@ import { getMentors } from "@/core/profiles/queries";
 import { getPublicHeldSessionCounts } from "@/core/booking/queries";
 import { RingGlyph } from "@/components/growth/ring-glyph";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/growth/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ExploreFilters } from "./filters";
@@ -47,10 +48,12 @@ export default async function ExplorePage({
       </div>
 
       {mentors.length === 0 ? (
-        <div className="mt-16 text-center">
-          <p className="text-muted-foreground">
-            No mentors match your filters. Try broadening your search.
-          </p>
+        <div className="mt-10">
+          <EmptyState
+            title="No mentors match your filters"
+            body="Try broadening your search."
+            action={{ href: "/explore", label: "Clear filters" }}
+          />
         </div>
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
