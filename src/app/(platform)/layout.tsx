@@ -20,7 +20,7 @@ export default function PlatformLayout({
         <nav className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
           <div className="flex items-center gap-6">
             <Link href="/" className="flex items-center gap-2">
-              <Image src="/logo.svg" alt="" width={60} height={60} priority />
+              <Image src="/logo.svg" alt="" width={36} height={36} priority />
               <span className="text-base font-semibold tracking-tight text-foreground">Grsshppr</span>
             </Link>
             <div className="hidden items-center gap-1 sm:flex">
