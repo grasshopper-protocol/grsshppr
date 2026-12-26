@@ -26,7 +26,7 @@ export function PairHistory({
 
   return (
     <section aria-labelledby="pair-history">
-      <h2 id="pair-history" className="text-sm font-medium">
+      <h2 id="pair-history" className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
         Your sessions with {partnerName}
       </h2>
       <ul className="mt-3 space-y-2">

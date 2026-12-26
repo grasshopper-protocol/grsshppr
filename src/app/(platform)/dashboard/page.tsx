@@ -361,8 +361,8 @@ async function MenteeDashboard({
         </div>
       )}
 
-      {/* Stats */}
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* Stats: mentors are listed under "Your mentors", so no count tile (#285) */}
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatCard
           icon="goals"
           label="Goals"
@@ -376,7 +376,6 @@ async function MenteeDashboard({
           value={stats.weekStreak > 0 ? `${stats.weekStreak}w` : "—"}
           subtext={stats.weekStreak > 0 ? "consecutive weeks" : "book to start"}
         />
-        <StatCard icon="mentors" label="Mentors" value={stats.uniqueMentors} />
       </div>
 
       {/* Next Up */}

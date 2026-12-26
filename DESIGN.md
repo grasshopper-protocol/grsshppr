@@ -31,6 +31,9 @@ Quiet confidence. Grasshopper looks like it was made by people who care deeply b
 - Type scale (Tailwind): `text-xs` through `text-4xl` — 6 sizes max
 - Body: 16px (`text-base`), comfortable reading at 1.6 line-height
 - Headings: tight tracking (`tracking-tight`), 1.2 line-height
+- In-app headings, two levels only:
+  - **Page group** (e.g. "Your learning", Settings groups): `text-lg font-semibold tracking-tight`
+  - **Section** (e.g. "Goals", "Shared session notes"): `text-sm font-medium uppercase tracking-wider text-muted-foreground`
 
 ### Spacing
 

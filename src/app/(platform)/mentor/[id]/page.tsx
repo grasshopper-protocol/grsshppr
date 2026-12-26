@@ -161,7 +161,7 @@ export default async function MentorProfilePage({
         <div className="min-w-0">
           {/* Identity — hero treatment */}
           <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left gap-5">
-            <Avatar className="h-28 w-28 shrink-0 ring-4 ring-background shadow-lg sm:h-32 sm:w-32">
+            <Avatar className="h-28 w-28 shrink-0 sm:h-32 sm:w-32">
               <AvatarImage src={user.image ?? undefined} alt={user.name} />
               <AvatarFallback className="text-3xl font-medium">{initials}</AvatarFallback>
             </Avatar>
