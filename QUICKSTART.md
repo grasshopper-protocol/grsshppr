@@ -37,6 +37,14 @@ that belongs to everyone” on the home page. For later sessions, start the
 database and run `pnpm dev` again.
 Stop the app with Ctrl+C and the database with `docker compose stop db`.
 
+## Sign in to see sample mentors
+
+The home page works without OAuth credentials. To see the seeded mentors on
+`/explore`, sign in with a GitHub or Google OAuth app. For GitHub, set the
+authorization callback URL to `http://localhost:3000/api/auth/callback/github`,
+put `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `.env.local`, then restart
+`pnpm dev`.
+
 ## Troubleshooting
 
 - **Compose command missing?** If you have the standalone command, use
