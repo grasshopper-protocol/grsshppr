@@ -205,15 +205,6 @@ export default async function Home() {
             <GithubLogo size={18} />
             View on GitHub
           </a>
-          {/* ponytail: contributor avatars hidden until we have more people.
-              Uncomment when ready:
-          <div className="mt-4">
-            <p className="mb-3 text-sm text-muted-foreground">Built by</p>
-            <a href="https://github.com/grasshopper-protocol/grsshppr/graphs/contributors" target="_blank" rel="noopener noreferrer">
-              <img src="https://contrib.rocks/image?repo=grasshopper-protocol/grsshppr&anon=0&columns=8" alt="Grsshppr contributors" className="mx-auto max-w-xs" loading="lazy" />
-            </a>
-          </div>
-          */}
         </div>
       </section>
 

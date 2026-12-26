@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Contributors } from "@/components/contributors";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { auth } from "@/lib/auth";
@@ -83,6 +84,7 @@ export default async function MarketingLayout({
                 </a>
                 .
               </p>
+              <Contributors />
             </div>
             {footerGroups.map((group) => (
               <nav key={group.title} className="flex flex-col gap-3">
