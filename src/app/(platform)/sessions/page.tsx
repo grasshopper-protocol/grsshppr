@@ -97,7 +97,7 @@ function SessionRow({
   // covers the card), so Rebook can sit above it as a sibling link — no
   // nested <a>, and no event handler in this server component (#172).
   return (
-    <div className="relative flex items-center gap-3 rounded-lg border border-border p-3 transition-colors hover:border-foreground/20">
+    <div className="relative flex items-center gap-3 rounded-lg border border-border bg-card p-3 transition-colors hover:border-foreground/20">
       <Avatar className="h-11 w-11">
         <AvatarImage src={partner.image ?? undefined} alt={partner.name} />
         <AvatarFallback className="text-xs">{initials}</AvatarFallback>

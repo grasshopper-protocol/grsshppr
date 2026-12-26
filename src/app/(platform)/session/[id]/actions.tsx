@@ -163,7 +163,7 @@ export function SessionActions({
           </div>
 
           {showRescheduleForm && (
-            <div className="space-y-2 rounded-md border border-border p-3">
+            <div className="space-y-2 rounded-md border border-border bg-card p-3">
               <p className="text-sm font-medium">Reschedule this session?</p>
               <p className="text-sm text-muted-foreground">
                 This cancels the current time. {partnerName} is told, and it&apos;s removed from any synced
@@ -186,7 +186,7 @@ export function SessionActions({
           )}
 
           {showCancelForm && (
-            <div className="space-y-2 rounded-md border border-border p-3">
+            <div className="space-y-2 rounded-md border border-border bg-card p-3">
               <p className="text-sm font-medium">Cancel this session?</p>
               <Label htmlFor={reasonId} className="text-sm font-normal">
                 Reason <span className="text-muted-foreground">(optional, {partnerName} will see it)</span>

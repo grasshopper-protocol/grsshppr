@@ -62,7 +62,7 @@ export default async function ExplorePage({
               <Link
                 key={profile.id}
                 href={`/mentor/${profile.slug}`}
-                className="group rounded-lg border border-border p-4 transition-colors hover:border-foreground/20"
+                className="group rounded-lg border border-border bg-card p-4 transition-colors hover:border-foreground/20"
               >
                 <div className="flex gap-3">
                   <Avatar className="h-14 w-14">

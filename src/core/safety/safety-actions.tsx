@@ -87,7 +87,7 @@ export function SafetyActions({
 
   if (sent === "report") {
     return (
-      <div role="status" className="space-y-2 rounded-md border border-border p-3 text-sm">
+      <div role="status" className="space-y-2 rounded-md border border-border bg-card p-3 text-sm">
         <p className="font-medium">Thanks. We read every report.</p>
         <p className="text-muted-foreground">
           If you&apos;re in danger now, contact your local emergency services.
@@ -126,7 +126,7 @@ export function SafetyActions({
       </div>
 
       {open === "report" && (
-        <form id={`${formId}-report`} onSubmit={sendReport} noValidate className="space-y-3 rounded-md border border-border p-3">
+        <form id={`${formId}-report`} onSubmit={sendReport} noValidate className="space-y-3 rounded-md border border-border bg-card p-3">
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">What happened?</legend>
             {REPORT_REASONS.map((r) => (
@@ -174,7 +174,7 @@ export function SafetyActions({
       )}
 
       {open === "block" && (
-        <div id={`${formId}-block`} className="space-y-2 rounded-md border border-border p-3">
+        <div id={`${formId}-block`} className="space-y-2 rounded-md border border-border bg-card p-3">
           <p className="text-sm font-medium">Block {name}?</p>
           <p className="text-sm text-muted-foreground">
             You won&apos;t see each other&apos;s profiles, and neither of you can book the other. Requests between

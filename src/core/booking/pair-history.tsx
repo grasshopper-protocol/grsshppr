@@ -34,7 +34,7 @@ export function PairHistory({
           <li key={s.id}>
             <Link
               href={`/session/${s.id}`}
-              className="block rounded-md border border-border p-3 text-sm transition-colors hover:bg-muted/50"
+              className="block rounded-md border border-border bg-card p-3 text-sm transition-colors hover:bg-muted/50"
             >
               <div className="flex items-center justify-between gap-2">
                 <LocalTime value={s.startsAt} options={{ month: "short", day: "numeric", year: "numeric" }} />

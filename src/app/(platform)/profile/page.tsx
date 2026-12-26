@@ -220,7 +220,7 @@ export default function ProfilePage() {
               {links.map((url) => (
                 <div
                   key={url}
-                  className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm"
+                  className="flex items-center gap-2 rounded-md border bg-card px-2.5 py-1.5 text-sm"
                 >
                   <LinkSimple size={14} className="shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1 truncate">{url}</span>

@@ -189,7 +189,7 @@ async function MentorDashboard({
                 <Link
                   key={s.id}
                   href={`/session/${s.id}`}
-                  className="flex items-center gap-3 rounded-md border border-border px-3 py-2 text-sm transition-colors hover:border-foreground/20"
+                  className="flex items-center gap-3 rounded-md border border-border bg-card px-3 py-2 text-sm transition-colors hover:border-foreground/20"
                 >
                   <span className="w-8 font-medium">
                     <LocalTime value={start} options={{ weekday: "short" }} />
@@ -283,7 +283,7 @@ async function MentorDashboard({
                     .slice(0, 2)
                     .toUpperCase();
                   return (
-                    <div key={m.mentorId} className="flex items-center gap-3 rounded-lg border border-border p-3">
+                    <div key={m.mentorId} className="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
                       <Avatar className="h-9 w-9">
                         <AvatarImage src={m.image ?? undefined} alt={m.name} />
                         <AvatarFallback className="text-xs">{initials}</AvatarFallback>
@@ -458,7 +458,7 @@ async function MenteeDashboard({
                 .slice(0, 2)
                 .toUpperCase();
               return (
-                <div key={m.mentorId} className="flex items-center gap-3 rounded-lg border border-border p-3">
+                <div key={m.mentorId} className="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
                   <Avatar className="h-9 w-9">
                     <AvatarImage src={m.image ?? undefined} alt={m.name} />
                     <AvatarFallback className="text-xs">{initials}</AvatarFallback>
