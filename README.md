@@ -52,6 +52,8 @@ Next.js 16 · TypeScript · Tailwind CSS v4 · Drizzle ORM · PostgreSQL · Bett
 
 ## Getting Started
 
+Follow the [local quickstart](QUICKSTART.md) for a fresh checkout, database readiness checks and troubleshooting.
+
 ### One-click (Codespaces / Dev Container)
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/grasshopper-protocol/grsshppr)
