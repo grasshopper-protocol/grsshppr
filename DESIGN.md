@@ -62,6 +62,9 @@ Quiet confidence. Grasshopper looks like it was made by people who care deeply b
 - Easing: ease-out for entrances, ease-in for exits
 - No bouncy/spring animations — movement should feel precise, not playful
 - Respect `prefers-reduced-motion`
+- One exception: growth rings may grow slowly (up to about 3 s in total) and
+  breathe on public pages. In the app they only move once. See
+  [Growth rings](#growth-rings).
 
 ## Information Architecture
 
@@ -112,6 +115,34 @@ Quiet confidence. Grasshopper looks like it was made by people who care deeply b
 - Avatars: circular, 40-64px in cards, 96-128px on profile pages
 - Placeholder: initials on neutral gradient (no generic silhouette icons)
 - No stock photography — prefer illustrations sparingly, or let content speak
+
+## Growth rings
+
+Grsshppr's one visual motif ([#289](https://github.com/grasshopper-protocol/grsshppr/issues/289)):
+**one ring per session, loud outside, quiet inside.**
+
+1. **Rings count held sessions.** One ring per held session (#230), the newest
+   outermost and green. Never a percentage or a score.
+2. **Marketing is loud, the app is quiet.** Large, animated rings on public
+   pages. In the app, 20–32 px glyphs that only move once, when a ring is added.
+3. **Available means a green ring** around the avatar, with the word
+   "Available" beside it, never colour alone.
+4. **Empty means a seed.** Empty states show the seedline and one next step.
+5. **Green is for growth only:** the newest ring, the active tab, held, goal
+   reached. Buttons stay near-black.
+6. **Same frame everywhere.** Settings, profile, availability and legal pages
+   take the shell and type only, no illustration.
+
+Rings are always `aria-hidden`; the number they stand for is in text beside
+them. A glyph draws at most 7 rings, however many sessions it stands for.
+
+| Piece | Where |
+|-------|-------|
+| Geometry (pure, tested) | `src/lib/growth-rings.ts` |
+| `RingGlyph` — one ring per held session | `src/components/growth/ring-glyph.tsx` |
+| `GrowthRings` — the public pages' hero rings | `src/components/growth/growth-rings.tsx` |
+| `Seedline` — empty states and the homepage close | `src/components/growth/seedline.tsx` |
+| `--growth-ring` / `--growth-ring-new` | light grass/100 · grass/600, dark grass/800 · grass/400 |
 
 ## Tone of UI Copy
 

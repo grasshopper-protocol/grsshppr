@@ -34,6 +34,9 @@
   --success-subtle: #e1eecc;      /* grass/50 */
   --success-foreground: #ffffff;
   --success-text: #3c7209;        /* grass/700 — 4.8:1 on subtle */
+  /* Growth rings (#289): older rings stay quiet, the newest is the one green line. */
+  --growth-ring: #cde2a9;         /* grass/100 */
+  --growth-ring-new: #468613;     /* grass/600 */
   --warning: #d97706;             /* utility/warning */
   --warning-subtle: #fffbeb;
   --warning-foreground: #012305;  /* grass/950 — dark in both modes */
@@ -93,6 +96,8 @@
   --color-success-subtle: var(--success-subtle);
   --color-success-foreground: var(--success-foreground);
   --color-success-text: var(--success-text);
+  --color-growth-ring: var(--growth-ring);
+  --color-growth-ring-new: var(--growth-ring-new);
   --color-warning: var(--warning);
   --color-warning-subtle: var(--warning-subtle);
   --color-warning-foreground: var(--warning-foreground);
@@ -181,6 +186,8 @@ body {
   --success-subtle: #05481f;      /* grass/900 */
   --success-foreground: #012305;  /* grass/950 */
   --success-text: #a4c77f;        /* grass/200 — 5.7:1 on subtle */
+  --growth-ring: #17651a;         /* grass/800 */
+  --growth-ring-new: #83b328;     /* grass/400 — stands out on neutral/950 */
   --warning: #fcd34d;             /* utility/warning-dark */
   --warning-subtle: #451a03;
   --warning-foreground: #012305;  /* grass/950 — stays dark both modes */
@@ -231,6 +238,40 @@ body {
   [aria-invalid="true"] {
     border-color: var(--destructive);
     --ring: var(--destructive);
+  }
+}
+
+/* Growth rings (#289): each ring grows out from the centre at its own pace, then
+   breathes. Delays and durations come from inline custom properties so the
+   growth is irregular. The reduced-motion guard below stops all of it. */
+@keyframes growth-ring-grow {
+  from { opacity: 0; transform: scale(0.55); }
+}
+@keyframes growth-ring-breathe {
+  to { transform: scale(var(--ring-breath, 1.015)); }
+}
+@keyframes growth-sprout-sway {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
+}
+.growth-ring-animated {
+  transform-box: view-box;
+  transform-origin: center;
+  animation:
+    growth-ring-grow var(--ring-grow, 1s) cubic-bezier(0.2, 0.9, 0.3, 1) var(--ring-delay, 0s) both,
+    growth-ring-breathe var(--ring-breathe, 6s) ease-in-out calc(var(--ring-delay, 0s) + var(--ring-grow, 1s)) infinite alternate;
+}
+.growth-sprout-animated {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: growth-sprout-sway 4s ease-in-out infinite alternate;
+}
+/* The global guard below keeps animation delays, which would leave rings
+   invisible until theirs ran out. Show the finished rings straight away. */
+@media (prefers-reduced-motion: reduce) {
+  .growth-ring-animated,
+  .growth-sprout-animated {
+    animation: none;
   }
 }
 
