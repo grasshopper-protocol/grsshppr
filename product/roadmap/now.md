@@ -31,6 +31,10 @@ Set in the December 2026 roadmap review ([#228](https://github.com/grasshopper-p
 
 ## Recently shipped (moved out of Now)
 
+**2026-12-26. Unreleased; see the [CHANGELOG](../../CHANGELOG.md#unreleased).**
+
+- **Visual pass:** one status scale (#280), a card surface (#282), a two-column session page with one primary action (#284), and consistent headings plus a cleaner mentor booking panel (#286). Two mobile layout bugs and a dashboard cancel-without-asking bug fixed (#277, #279). Lint is now a hard gate ([ADR-0028](../../decisions/ADR-0028-lint-hard-gate.md)).
+
 **2026-12-18 → 2026-12-25. Unreleased; see the [CHANGELOG](../../CHANGELOG.md#unreleased).**
 
 - **Every session has a place to meet:** mentors add their own video link, copied onto sessions they confirm and kept private; both people get a reminder 12–38 hours before ([#211](https://github.com/grasshopper-protocol/grsshppr/issues/211), [ADR-0026](../../decisions/ADR-0026-mentor-video-link.md)).
