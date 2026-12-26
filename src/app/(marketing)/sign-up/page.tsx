@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { AuthShell } from "@/components/growth/auth-shell";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,7 +39,13 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center px-4">
+    <AuthShell
+      caption={
+        <>
+          Every session adds a ring. <span className="text-foreground">Your first is one session away.</span>
+        </>
+      }
+    >
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Create your account</CardTitle>
@@ -93,6 +100,6 @@ export default function SignUpPage() {
           </p>
         </CardFooter>
       </Card>
-    </div>
+    </AuthShell>
   );
 }

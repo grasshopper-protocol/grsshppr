@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { RingGlyph } from "@/components/growth/ring-glyph";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
@@ -14,7 +16,6 @@ import {
   LinkedinLogo,
   GithubLogo,
   Globe,
-  CalendarCheck,
   Clock,
   Trophy,
   SignIn,
@@ -161,7 +162,12 @@ export default async function MentorProfilePage({
         <div className="min-w-0">
           {/* Identity — hero treatment */}
           <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left gap-5">
-            <Avatar className="h-28 w-28 shrink-0 sm:h-32 sm:w-32">
+            <Avatar
+              className={cn(
+                "h-28 w-28 shrink-0 sm:h-32 sm:w-32",
+                profile.available && "ring-[3px] ring-growth-ring-new ring-offset-4 ring-offset-background",
+              )}
+            >
               <AvatarImage src={user.image ?? undefined} alt={user.name} />
               <AvatarFallback className="text-3xl font-medium">{initials}</AvatarFallback>
             </Avatar>
@@ -227,7 +233,7 @@ export default async function MentorProfilePage({
           {/* Stats */}
           <div className="mt-8 flex gap-6">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <CalendarCheck size={16} />
+              <RingGlyph count={sessionsHeld} size={20} />
               <span>
                 {sessionsHeld} session
                 {sessionsHeld !== 1 ? "s" : ""} held

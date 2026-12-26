@@ -203,6 +203,7 @@ export default async function SessionPage({
             partnerName={partner.name}
             items={history.items}
             total={history.total}
+            held={history.held}
             showingAll={showAllHistory}
           />
 

@@ -2,6 +2,9 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { getMentors } from "@/core/profiles/queries";
+import { getPublicHeldSessionCounts } from "@/core/booking/queries";
+import { RingGlyph } from "@/components/growth/ring-glyph";
+import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/growth/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -28,6 +31,7 @@ export default async function ExplorePage({
     },
     session?.user.id
   );
+  const heldCounts = await getPublicHeldSessionCounts(mentors.map((m) => m.user.id));
 
   return (
     <div>
@@ -54,6 +58,7 @@ export default async function ExplorePage({
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {mentors.map(({ profile, user }) => {
+            const held = heldCounts.get(user.id) ?? 0;
             const initials = user.name
               .split(" ")
               .map((n) => n[0])
@@ -68,7 +73,7 @@ export default async function ExplorePage({
                 className="group rounded-lg border border-border bg-card p-4 transition-colors hover:border-foreground/20"
               >
                 <div className="flex gap-3">
-                  <Avatar className="h-14 w-14">
+                  <Avatar className={cn("h-14 w-14", profile.available && "ring-2 ring-growth-ring-new ring-offset-2 ring-offset-card")}>
                     <AvatarImage
                       src={user.image ?? undefined}
                       alt={user.name}
@@ -92,11 +97,6 @@ export default async function ExplorePage({
                       </p>
                     ) : null}
                   </div>
-                  {profile.available && (
-                    <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-success" title="Available">
-                      <span className="sr-only">Available</span>
-                    </span>
-                  )}
                 </div>
                 {profile.bio && (
                   <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
@@ -117,6 +117,13 @@ export default async function ExplorePage({
                     )}
                   </div>
                 )}
+                <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-2">
+                    <RingGlyph count={held} size={22} />
+                    {held > 0 ? `${held} session${held !== 1 ? "s" : ""} held` : "New mentor"}
+                  </span>
+                  {profile.available && <span className="font-medium text-success-text">Available</span>}
+                </div>
               </Link>
             );
           })}

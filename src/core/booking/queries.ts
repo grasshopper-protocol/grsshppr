@@ -167,7 +167,7 @@ export function isHeldSession(): SQL {
  * so nobody can read their partner's private answer off a count they can see.
  * publicHeld() in src/lib/session-outcomes.ts is this rule for the mentor.
  */
-function isHeldBy(person: typeof sessions.mentorId | typeof sessions.menteeId): SQL {
+function isHeldBy(person: typeof sessions.mentorId | typeof sessions.menteeId | string): SQL {
   return sql`(${sessions.status} = 'completed'
     and not exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.userId} = ${person} and ${sessionOutcomes.held} = false)
     and (exists (select 1 from ${sessionOutcomes} where ${sessionOutcomes.sessionId} = ${sessions.id} and ${sessionOutcomes.userId} = ${person} and ${sessionOutcomes.held} = true)
@@ -184,6 +184,19 @@ export function isHeldByMentee(): SQL {
   return isHeldBy(sessions.menteeId);
 }
 
+/**
+ * Held sessions per mentor for one mentee (#289): the rings on the mentee's
+ * "Your mentors" rows. The mentee's own answers only, like their dashboard.
+ */
+export async function getHeldCountsByMentor(menteeId: string): Promise<Record<string, number>> {
+  const rows = await db
+    .select({ mentorId: sessions.mentorId, count: count() })
+    .from(sessions)
+    .where(and(eq(sessions.menteeId, menteeId), isHeldByMentee()))
+    .groupBy(sessions.mentorId);
+  return Object.fromEntries(rows.map((r) => [r.mentorId, r.count]));
+}
+
 /** "N sessions held" on a mentor's public profile: the mentor's own answers only (#230). */
 export async function getPublicHeldSessionCount(mentorId: string) {
   const [row] = await db
@@ -191,6 +204,20 @@ export async function getPublicHeldSessionCount(mentorId: string) {
     .from(sessions)
     .where(and(eq(sessions.mentorId, mentorId), isPublicHeldSession()));
   return row?.count ?? 0;
+}
+
+/**
+ * The same public count for many mentors at once, for Explore's cards (#289).
+ * Mentors with no held sessions are left out; callers treat a miss as 0.
+ */
+export async function getPublicHeldSessionCounts(mentorIds: string[]): Promise<Map<string, number>> {
+  if (mentorIds.length === 0) return new Map();
+  const rows = await db
+    .select({ mentorId: sessions.mentorId, count: count() })
+    .from(sessions)
+    .where(and(inArray(sessions.mentorId, mentorIds), isPublicHeldSession()))
+    .groupBy(sessions.mentorId);
+  return new Map(rows.map((r) => [r.mentorId, r.count]));
 }
 
 // Completed sessions in the feedback window that the user hasn't reviewed yet —
@@ -396,8 +423,8 @@ export async function getSessionsBetween(
   viewerId: string,
   partnerId: string,
   { exceptId, limit = 10 }: { exceptId?: string; limit?: number } = {}
-): Promise<{ items: PairHistoryItem[]; total: number }> {
-  if (isDeletedUser(partnerId) || isDeletedUser(viewerId) || viewerId === partnerId) return { items: [], total: 0 };
+): Promise<{ items: PairHistoryItem[]; total: number; held: number }> {
+  if (isDeletedUser(partnerId) || isDeletedUser(viewerId) || viewerId === partnerId) return { items: [], total: 0, held: 0 };
 
   const pair = and(
     or(
@@ -408,7 +435,9 @@ export async function getSessionsBetween(
   );
 
   const [{ total }] = await db.select({ total: count() }).from(sessions).where(pair);
-  if (total === 0) return { items: [], total: 0 };
+  if (total === 0) return { items: [], total: 0, held: 0 };
+  // The pair's rings (#289): held by the viewer's own answers, like the labels below
+  const [{ held }] = await db.select({ held: count() }).from(sessions).where(and(pair, isHeldBy(viewerId)));
 
   const rows = await db
     .select({
@@ -442,6 +471,7 @@ export async function getSessionsBetween(
 
   return {
     total,
+    held,
     items: rows.map((r) => ({
       id: r.id,
       startsAt: r.startsAt,

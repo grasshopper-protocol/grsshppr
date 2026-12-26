@@ -4,7 +4,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { eq } from "drizzle-orm";
-import { getSessionsForUser, getSessionsNeedingFeedback, getMentorsForMentee, getLastSessionByMentor } from "@/core/booking/queries";
+import { getSessionsForUser, getSessionsNeedingFeedback, getMentorsForMentee, getLastSessionByMentor, getHeldCountsByMentor } from "@/core/booking/queries";
+import { RingGlyph } from "@/components/growth/ring-glyph";
 import { getProfileByUserId } from "@/core/profiles/queries";
 import { getMentorStats, getMenteeStats, getNextUpcomingSession, getWeekSessions, getRepeatMenteeRate } from "@/core/dashboard/queries";
 import { db } from "@/lib/db";
@@ -88,7 +89,7 @@ async function MentorDashboard({
   nextInGoogleCalendar: boolean;
   offerCalendarConnect: boolean;
 }) {
-  const [stats, allSessions, weekSessions, repeatRate, menteeStats, myMentors, lastSessionMap] = await Promise.all([
+  const [stats, allSessions, weekSessions, repeatRate, menteeStats, myMentors, lastSessionMap, heldByMentor] = await Promise.all([
     getMentorStats(userId),
     getSessionsForUser(userId),
     getWeekSessions(userId),
@@ -96,6 +97,7 @@ async function MentorDashboard({
     getMenteeStats(userId),
     getMentorsForMentee(userId),
     getLastSessionByMentor(userId),
+    getHeldCountsByMentor(userId),
   ]);
 
   const pendingRequests = allSessions.filter((s) => s.session.status === "requested" && s.role === "mentor");
@@ -295,6 +297,7 @@ async function MentorDashboard({
                           <p className="text-xs text-muted-foreground">Last session {lastSessionLabel}</p>
                         )}
                       </div>
+                      <HeldRings count={heldByMentor[m.mentorId] ?? 0} />
                       {m.slug && (
                         <Link
                           href={`/mentor/${m.slug}`}
@@ -332,11 +335,12 @@ async function MenteeDashboard({
   nextInGoogleCalendar: boolean;
   offerCalendarConnect: boolean;
 }) {
-  const [stats, allSessions, mentors, lastSessionMap] = await Promise.all([
+  const [stats, allSessions, mentors, lastSessionMap, heldByMentor] = await Promise.all([
     getMenteeStats(userId),
     getSessionsForUser(userId),
     getMentorsForMentee(userId),
     getLastSessionByMentor(userId),
+    getHeldCountsByMentor(userId),
   ]);
 
   const outboundRequests = allSessions.filter(
@@ -471,6 +475,7 @@ async function MenteeDashboard({
                       </p>
                     )}
                   </div>
+                  <HeldRings count={heldByMentor[m.mentorId] ?? 0} />
                   {m.slug && (
                     <Link
                       href={`/mentor/${m.slug}`}
@@ -536,5 +541,16 @@ function AvailabilityWidget({
         </div>
       )}
     </section>
+  );
+}
+
+/** One ring per session held with this mentor (#289), with the number in text. */
+function HeldRings({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <span className="flex items-center gap-2 text-xs text-muted-foreground">
+      <RingGlyph count={count} size={24} />
+      {count} session{count !== 1 ? "s" : ""} held
+    </span>
   );
 }
