@@ -10,9 +10,9 @@ import { configureTestDatabase, resetDatabase, seedUsers, sessionRow } from "./h
 
 configureTestDatabase();
 const { db, closeDb } = await import("../src/lib/db/index.ts");
-const { users, sessions, notes, goals, sessionGoals, sessionOutcomes } = await import("../src/lib/db/schema.ts");
+const { users, sessions, notes, goals, sessionGoals, sessionOutcomes, sessionFeedback } = await import("../src/lib/db/schema.ts");
 const { sql } = await import("drizzle-orm");
-const { getSessionsBetween } = await import("../src/core/booking/queries.ts");
+const { getSessionsBetween, getHeldCountsByMentor } = await import("../src/core/booking/queries.ts");
 const { DELETED_USER } = await import("../src/lib/account-deletion.ts");
 
 after(async () => {
@@ -80,6 +80,46 @@ describe("getSessionsBetween (#225)", () => {
   });
 
   it("is empty for the Deleted user placeholder, which stands for many people", async () => {
-    assert.deepEqual(await getSessionsBetween("ana", DELETED_USER.id), { items: [], total: 0 });
+    assert.deepEqual(await getSessionsBetween("ana", DELETED_USER.id), { items: [], total: 0, held: 0 });
+  });
+});
+
+describe("the pair's rings (#289)", () => {
+  beforeEach(async () => {
+    await resetDatabase(db, sql);
+    await seedUsers(db, users, ["ana", "ben", "cat"]);
+    await db.insert(sessions).values([
+      sessionRow("current", "ana", "ben", "completed", 24),
+      sessionRow("yes", "ana", "ben", "completed", 48),
+      sessionRow("rated", "ana", "ben", "completed", 96),
+      sessionRow("ben-said-no", "ana", "ben", "completed", 120),
+      sessionRow("cancelled", "ana", "ben", "cancelled", 150),
+      sessionRow("other-mentor", "cat", "ben", "completed", 200),
+    ]);
+    await db.insert(sessionOutcomes).values([
+      { id: "o1", sessionId: "current", userId: "ben", held: true },
+      { id: "o2", sessionId: "yes", userId: "ben", held: true },
+      { id: "o3", sessionId: "ben-said-no", userId: "ben", held: false },
+      { id: "o4", sessionId: "ben-said-no", userId: "ana", held: true },
+      { id: "o5", sessionId: "cancelled", userId: "ben", held: true },
+      { id: "o6", sessionId: "other-mentor", userId: "ben", held: true },
+    ]);
+    await db.insert(sessionFeedback).values({ id: "f1", sessionId: "rated", userId: "ben", rating: 5 });
+  });
+
+  it("counts the viewer's own held sessions with this partner, leaving out the current one", async () => {
+    // yes + rated; ben's No outweighs ana's Yes for ben; cancelled never counts
+    assert.equal((await getSessionsBetween("ben", "ana", { exceptId: "current" })).held, 2);
+    assert.equal((await getSessionsBetween("ben", "ana")).held, 3);
+  });
+
+  it("never reads the partner's private answer", async () => {
+    // ana only answered ben-said-no, with a Yes: one ring for her, whatever ben said
+    assert.equal((await getSessionsBetween("ana", "ben")).held, 1);
+  });
+
+  it("gives a mentee one count per mentor, from their own answers", async () => {
+    assert.deepEqual(await getHeldCountsByMentor("ben"), { ana: 3, cat: 1 });
+    assert.deepEqual(await getHeldCountsByMentor("ana"), {});
   });
 });

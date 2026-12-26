@@ -3,6 +3,7 @@ import { LocalTime } from "@/components/local-time";
 import { Badge } from "@/components/ui/badge";
 import { historyLabelVariant } from "@/lib/status-badge";
 import type { PairHistoryItem } from "@/core/booking/queries";
+import { RingGlyph } from "@/components/growth/ring-glyph";
 
 /**
  * "Your sessions with {name}" on a session page (#225): the pair's other
@@ -14,21 +15,32 @@ export function PairHistory({
   partnerName,
   items,
   total,
+  held = 0,
   showingAll,
 }: {
   sessionId: string;
   partnerName: string;
   items: PairHistoryItem[];
   total: number;
+  /** Other sessions with this partner the viewer says were held: one ring each (#289). */
+  held?: number;
   showingAll: boolean;
 }) {
   if (total === 0) return null;
 
   return (
     <section aria-labelledby="pair-history">
-      <h2 id="pair-history" className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
-        Your sessions with {partnerName}
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="pair-history" className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
+          Your sessions with {partnerName}
+        </h2>
+        {held > 0 && (
+          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+            <RingGlyph count={held} size={22} />
+            {held} held
+          </span>
+        )}
+      </div>
       <ul className="mt-3 space-y-2">
         {items.map((s) => (
           <li key={s.id}>
