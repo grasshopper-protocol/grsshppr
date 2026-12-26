@@ -6,7 +6,6 @@ const icons = {
   rating: Star,
   goals: Target,
   streak: Fire,
-  mentors: Users,
 } as const;
 
 export function StatCard({

@@ -107,8 +107,8 @@ export function BookSessionForm({ mentorId }: { mentorId: string }) {
   }, {});
 
   return (
-    <div className="mt-8 space-y-4 rounded-lg border border-border bg-card p-4">
-      <h2 className="text-sm font-medium">Pick a time</h2>
+    <div className="mt-6 space-y-4 border-t border-border pt-5">
+      <h2 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Pick a time</h2>
 
       {loading && <p className="text-sm text-muted-foreground">Loading slots…</p>}
 
@@ -122,14 +122,14 @@ export function BookSessionForm({ mentorId }: { mentorId: string }) {
           <p className="text-xs font-medium text-muted-foreground">
             {formatDayLabel(daySlots[0].startsAt)}
           </p>
-          <div className="mt-1 flex flex-wrap gap-1.5">
+          <div className="mt-1.5 grid grid-cols-3 gap-2">
             {daySlots.map((slot) => (
               <Button
                 key={slot.startsAt}
                 type="button"
                 variant={selected?.startsAt === slot.startsAt ? "default" : "outline"}
-                size="sm"
-                className="text-xs"
+                aria-pressed={selected?.startsAt === slot.startsAt}
+                className="px-1 tabular-nums"
                 onClick={() => setSelected(slot)}
               >
                 {formatTime(slot.startsAt)}
@@ -160,10 +160,10 @@ export function BookSessionForm({ mentorId }: { mentorId: string }) {
             What would you like help with? <span className="text-muted-foreground/60">(optional)</span>
           </p>
           {goals.map((goal) => (
-            <label key={goal.id} className="flex items-center gap-2 text-sm cursor-pointer">
+            <label key={goal.id} className="flex min-h-9 items-center gap-2 text-sm cursor-pointer">
               <input
                 type="checkbox"
-                className="h-3.5 w-3.5 rounded border-border"
+                className="h-4 w-4 rounded border-border"
                 checked={selectedGoalIds.includes(goal.id)}
                 onChange={(e) => {
                   setSelectedGoalIds((prev) =>
@@ -187,13 +187,14 @@ export function BookSessionForm({ mentorId }: { mentorId: string }) {
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
-      <Button
-        onClick={handleBook}
-        disabled={!selected || submitting}
-        className="w-full"
-      >
-        {submitting ? "Requesting…" : selected ? `Request ${formatTime(selected.startsAt)}` : "Select a slot"}
-      </Button>
+      {/* No greyed-out button before a time is picked: say what to do instead */}
+      {selected ? (
+        <Button onClick={handleBook} disabled={submitting} className="w-full">
+          {submitting ? "Requesting…" : `Request ${formatTime(selected.startsAt)}`}
+        </Button>
+      ) : (
+        slots.length > 0 && <p className="text-center text-sm text-muted-foreground">Pick a time to request it.</p>
+      )}
     </div>
   );
 }

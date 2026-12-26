@@ -44,7 +44,7 @@ export function SessionNotes({ sessionId }: { sessionId: string }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium">Shared session notes</h2>
+        <h2 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Shared session notes</h2>
         <span className="text-xs text-muted-foreground">
           {saving ? "Saving…" : "Saved"}
         </span>
