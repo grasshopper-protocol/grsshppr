@@ -49,6 +49,7 @@ was made and what would change it.
 | [0025](ADR-0025-session-outcomes.md) | Record whether sessions happened, and expire unanswered requests | Accepted |
 | [0026](ADR-0026-mentor-video-link.md) | A mentor's own video link, copied onto confirmed sessions | Accepted |
 | [0027](ADR-0027-report-block-hide.md) | Report, block and hide | Accepted |
+| [0028](ADR-0028-lint-hard-gate.md) | Lint is a hard gate | Accepted |
 
 ## Historical log
 
