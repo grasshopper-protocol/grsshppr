@@ -15,7 +15,8 @@ import { GoalsList } from "@/modules/goals/goals-list";
 import { PendingRequestRow } from "@/core/booking/pending-request-row";
 import { MenteeRequestRow } from "@/core/booking/mentee-request-row";
 import { FeedbackPrompt } from "@/core/booking/feedback-prompt";
-import { ProfileNudge } from "@/components/profile-nudge";
+import { MenteeProfileNudge, MentorProfileNudge } from "@/components/profile-nudge";
+import { missingProfileParts } from "@/lib/mentor-order";
 import { StatCard } from "@/core/dashboard/stat-card";
 import { NextSession, NextSessionEmpty } from "@/core/dashboard/next-session";
 import { sessionsInGoogleCalendar, shouldOfferCalendarConnect } from "@/modules/calendar/connection-queries";
@@ -63,7 +64,6 @@ export default async function DashboardPage() {
     <MenteeDashboard
       userId={session.user.id}
       profile={profile}
-      windows={windows}
       needsFeedback={needsFeedback}
       nextSession={nextSession}
       nextInGoogleCalendar={nextInGoogleCalendar}
@@ -109,13 +109,7 @@ async function MentorDashboard({
       <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
       <p className="mt-1 text-muted-foreground">Your mentoring at a glance.</p>
 
-      <ProfileNudge
-        role={profile.role}
-        hasBio={!!profile.bio}
-        hasHeadline={!!profile.headline}
-        hasExpertise={!!profile.expertise?.length}
-        hasAvailability={windows.length > 0}
-      />
+      <MentorProfileNudge missing={missingProfileParts({ ...profile, hasAvailability: windows.length > 0 })} />
 
       {offerCalendarConnect && (
         <div className="mt-6">
@@ -321,7 +315,6 @@ async function MentorDashboard({
 async function MenteeDashboard({
   userId,
   profile,
-  windows,
   needsFeedback,
   nextSession,
   nextInGoogleCalendar,
@@ -329,7 +322,6 @@ async function MenteeDashboard({
 }: {
   userId: string;
   profile: { role: "mentor" | "mentee"; bio: string | null; headline: string | null; expertise: string[] | null };
-  windows: { dayOfWeek: number; startTime: string; endTime: string }[];
   needsFeedback: Awaited<ReturnType<typeof getSessionsNeedingFeedback>>;
   nextSession: Awaited<ReturnType<typeof getNextUpcomingSession>>;
   nextInGoogleCalendar: boolean;
@@ -352,13 +344,7 @@ async function MenteeDashboard({
       <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
       <p className="mt-1 text-muted-foreground">Your growth journey.</p>
 
-      <ProfileNudge
-        role={profile.role}
-        hasBio={!!profile.bio}
-        hasHeadline={!!profile.headline}
-        hasExpertise={!!profile.expertise?.length}
-        hasAvailability={windows.length > 0}
-      />
+      <MenteeProfileNudge hasBio={!!profile.bio} />
 
       {offerCalendarConnect && (
         <div className="mt-6">

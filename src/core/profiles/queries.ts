@@ -1,4 +1,4 @@
-import { eq, and, or, sql, inArray, isNull, not, getTableColumns } from "drizzle-orm";
+import { eq, and, or, gt, exists, sql, inArray, isNull, not, getTableColumns } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles, users, sessions, availability, goals, notifications } from "@/lib/db/schema";
 import { slugify, nextAvailableSlug } from "@/lib/slug";
@@ -13,6 +13,8 @@ import { lockPrompt } from "@/core/booking/feedback-prompts";
 import { promptKey } from "@/lib/feedback-prompts";
 import { reminderKey } from "@/lib/session-reminders";
 import { blockedWith } from "@/core/safety/queries";
+import { isPublicHeldSession } from "@/core/booking/queries";
+import { ACTIVE_DAYS, orderMentors } from "@/lib/mentor-order";
 
 /**
  * Every profile column except the mentor's private video link (ADR-0026). Use
@@ -228,7 +230,37 @@ export type ExploreFilters = {
   available?: boolean;
 };
 
-/** Explore: never a hidden mentor, nor one the viewer has blocked or been blocked by (RFC-0018). */
+/**
+ * Did this mentor do anything since `cutoff` (#31, ADR-0029)? Saved their
+ * profile or availability, held a session (the public rule: their own answers
+ * only), or has a confirmed one coming up. Never sign-in records: the Privacy
+ * Policy doesn't cover using those here.
+ */
+function activeSince(cutoff: Date, now: Date) {
+  const one = { one: sql`1` };
+  return or(
+    gt(profiles.updatedAt, cutoff),
+    // Saving availability replaces every row, so createdAt is the last save
+    exists(db.select(one).from(availability).where(and(eq(availability.userId, profiles.userId), gt(availability.createdAt, cutoff)))),
+    exists(
+      db.select(one).from(sessions).where(
+        and(
+          eq(sessions.mentorId, profiles.userId),
+          or(
+            and(gt(sessions.endsAt, cutoff), isPublicHeldSession()),
+            and(eq(sessions.status, "confirmed"), gt(sessions.startsAt, now))
+          )
+        )
+      )
+    )
+  );
+}
+
+/**
+ * Explore: never a hidden mentor, nor one the viewer has blocked or been
+ * blocked by (RFC-0018). Active mentors first, incomplete profiles last, and a
+ * daily rotation inside each group (ADR-0029).
+ */
 export async function getMentors(filters: ExploreFilters = {}, viewerId?: string) {
   const conditions = [eq(profiles.role, "mentor"), isNull(profiles.hiddenAt)];
   if (viewerId) conditions.push(not(blockedWith(viewerId, profiles.userId)));
@@ -244,15 +276,26 @@ export async function getMentors(filters: ExploreFilters = {}, viewerId?: string
     );
   }
 
-  const rows = await db
+  const now = new Date();
+  const cutoff = new Date(now.getTime() - ACTIVE_DAYS * 86_400_000);
+  const found = await db
     .select({
       profile: publicProfileColumns,
       user: { id: users.id, name: users.name, image: users.image },
+      hasAvailability: sql<boolean>`${exists(
+        db.select({ one: sql`1` }).from(availability).where(eq(availability.userId, profiles.userId))
+      )}`,
+      active: sql<boolean>`(${activeSince(cutoff, now)})`,
     })
     .from(profiles)
     .innerJoin(users, eq(profiles.userId, users.id))
-    .where(and(...conditions))
-    .orderBy(profiles.createdAt);
+    .where(and(...conditions));
+
+  const rows = orderMentors(
+    found,
+    ({ profile, hasAvailability, active }) => ({ ...profile, hasAvailability, active }),
+    now
+  ).map(({ profile, user }) => ({ profile, user }));
 
   if (filters.search) {
     const term = filters.search.toLowerCase();

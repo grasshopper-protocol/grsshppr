@@ -40,7 +40,7 @@ All RFCs, open and closed.
 
 | RFC | Title | Status | Issue | ADR |
 |-----|-------|--------|-------|-----|
-| [RFC-0001](RFC-0001-mentor-visibility-ranking.md) | Mentor visibility & ranking system | Discussion (no activity since 2026-06-25) | [#31](https://github.com/grasshopper-protocol/grsshppr/issues/31) | — |
+| [RFC-0001](RFC-0001-mentor-visibility-ranking.md) | Mentor visibility & ranking system | Superseded | [#31](https://github.com/grasshopper-protocol/grsshppr/issues/31) | [ADR-0029](../../decisions/ADR-0029-explore-order.md) |
 | [RFC-0002](RFC-0002-brand-color-adoption.md) | Brand color adoption | Accepted (A) | — | [ADR-0005](../../decisions/ADR-0005-brand-color-minimal-mapping.md) |
 | [RFC-0003](RFC-0003-status-token-layer.md) | Status token layer | Accepted | — | [ADR-0006](../../decisions/ADR-0006-status-token-layer.md) |
 | [RFC-0004](RFC-0004-interaction-states-motion.md) | Interaction states & motion | Accepted | — | [ADR-0007](../../decisions/ADR-0007-interaction-states-motion.md) |

@@ -20,10 +20,11 @@ item comes from the prototype in Now ([#229](https://github.com/grasshopper-prot
   mentoring in other networks. Mentees' private goals are never shown
   ([ADR-0015](../../decisions/ADR-0015-private-mentee-goals.md)). _Why:_
   recognition keeps volunteers, and mentors are our best channel.
-- **Explore shows active mentors first.** Complete profiles only, most recently
-  active first. A small first slice of
-  [RFC-0001](../rfc/RFC-0001-mentor-visibility-ranking.md) ([#31](https://github.com/grasshopper-protocol/grsshppr/issues/31)). _Why:_
-  oldest-first sorting surfaces half-built and dormant profiles.
+- **Explore lists only complete profiles.** The order shipped in
+  [ADR-0029](../../decisions/ADR-0029-explore-order.md): active mentors first,
+  a daily rotation, incomplete profiles last ([#31](https://github.com/grasshopper-protocol/grsshppr/issues/31)). Hiding incomplete
+  profiles waits until at least 5 mentors are complete. _Why:_ a nearly empty
+  Explore is worse than an untidy one.
 
 > Promotion to **Now** requires an owner, an open issue, and (for major changes)
 > an approved RFC.
