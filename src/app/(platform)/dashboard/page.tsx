@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { RingGlyph } from "@/components/growth/ring-glyph";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -18,7 +19,7 @@ import { StatCard } from "@/core/dashboard/stat-card";
 import { NextSession, NextSessionEmpty } from "@/core/dashboard/next-session";
 import { sessionsInGoogleCalendar, shouldOfferCalendarConnect } from "@/modules/calendar/connection-queries";
 import { CalendarConnectNudge } from "@/modules/calendar/connect-nudge";
-import { CalendarDots, PencilSimple, ArrowRight, Fire } from "@phosphor-icons/react/dist/ssr";
+import { CalendarDots, PencilSimple, ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { LocalTime } from "@/components/local-time";
 
 export default async function DashboardPage() {
@@ -362,19 +363,25 @@ async function MenteeDashboard({
       )}
 
       {/* Stats: mentors are listed under "Your mentors", so no count tile (#285) */}
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {/* Rings summary replaces the Sessions and Streak tiles (#289 phase 7, pending #229) */}
+      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 sm:col-span-2">
+          <RingGlyph count={stats.sessionsAttended} size={56} />
+          <div>
+            <p className="text-sm text-muted-foreground">Your rings</p>
+            <p className="text-2xl font-semibold tracking-tight">
+              {stats.sessionsAttended} session{stats.sessionsAttended !== 1 ? "s" : ""} held
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {stats.sessionsAttended === 0 ? "Your first ring is one session away." : "Every session adds a ring."}
+            </p>
+          </div>
+        </div>
         <StatCard
           icon="goals"
           label="Goals"
           value={`${stats.goalsCompleted}/${stats.goalsTotal}`}
           subtext="completed"
-        />
-        <StatCard icon="sessions" label="Sessions" value={stats.sessionsAttended} subtext="held" />
-        <StatCard
-          icon="streak"
-          label="Streak"
-          value={stats.weekStreak > 0 ? `${stats.weekStreak}w` : "—"}
-          subtext={stats.weekStreak > 0 ? "consecutive weeks" : "book to start"}
         />
       </div>
 
@@ -418,15 +425,6 @@ async function MenteeDashboard({
         </section>
       )}
 
-      {/* Streak nudge */}
-      {stats.weekStreak === 0 && stats.sessionsAttended > 0 && (
-        <div className="mt-6 flex items-center gap-2 rounded-lg border border-dashed border-border px-4 py-3">
-          <Fire size={16} className="text-amber-500" />
-          <p className="text-sm text-muted-foreground">
-            Your streak ended. <Link href="/explore" className="text-foreground underline-offset-4 hover:underline">Book a session</Link> to start a new one.
-          </p>
-        </div>
-      )}
 
       {/* Your Mentors */}
       {mentors.length > 0 && (
