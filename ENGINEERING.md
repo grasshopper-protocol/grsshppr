@@ -134,8 +134,9 @@ This project follows lazy-senior-dev principles:
 - **`pnpm verify`** runs the same static checks Vercel enforces: `typecheck` (`tsc --noEmit`)
   then `lint` (`eslint`). Run it manually any time.
 - A native git hook (`.githooks/pre-commit`, no extra dependency) runs on every commit:
-  **typecheck is a hard gate** (blocks the commit — this is what `next build` on Vercel
-  enforces), **lint is advisory** (mirrors CI while lint debt is cleared).
+  **typecheck and lint are both hard gates** (either blocks the commit, and CI fails on
+  either; typecheck is what `next build` on Vercel enforces). Lint became a gate once
+  its debt reached zero ([ADR-0028](decisions/ADR-0028-lint-hard-gate.md)).
 - The hook is wired automatically by the `prepare` script (`pnpm install` sets
   `core.hooksPath .githooks`). To wire it manually: `git config core.hooksPath .githooks`.
 - Bypass in an emergency with `git commit --no-verify`.
