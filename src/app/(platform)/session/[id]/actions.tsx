@@ -77,7 +77,7 @@ export function SessionActions({
   }
 
   return (
-    <div className="mt-6 space-y-3">
+    <div className="space-y-3">
       {(status === "confirmed" || status === "completed") && inGoogleCalendar && (
         <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
           <CalendarCheck size={16} />
@@ -125,21 +125,28 @@ export function SessionActions({
 
       {(status === "requested" || status === "confirmed") && (
         <div className="space-y-2">
-          <div className="flex gap-2">
-            {status === "requested" && isMentor && (
-              <Button onClick={() => updateStatus("confirmed")} disabled={loading}>
-                Confirm session
-              </Button>
-            )}
-            {/* Completing opens feedback, so it's only offered once the session has ended */}
-            {status === "confirmed" && isMentor && hasEnded && (
-              <Button onClick={() => updateStatus("completed")} disabled={loading}>
-                Mark completed
-              </Button>
-            )}
+          {/* One primary action per state (#283); Reschedule and Cancel stay quiet */}
+          {((status === "requested" && isMentor) || (status === "confirmed" && isMentor && hasEnded)) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {status === "requested" && isMentor && (
+                <Button onClick={() => updateStatus("confirmed")} disabled={loading}>
+                  Confirm session
+                </Button>
+              )}
+              {/* Completing opens feedback, so it's only offered once the session has ended */}
+              {status === "confirmed" && isMentor && hasEnded && (
+                <Button onClick={() => updateStatus("completed")} disabled={loading}>
+                  Mark completed
+                </Button>
+              )}
+            </div>
+          )}
+          {/* Ghost buttons carry their own padding; -ml lines their labels up with the links above */}
+          <div className="-ml-2.5 flex flex-wrap items-center gap-1">
             {status === "confirmed" && mentorSlug && (
               <Button
-                variant="outline"
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   setShowCancelForm(false);
                   setShowRescheduleForm(true);
@@ -151,7 +158,8 @@ export function SessionActions({
               </Button>
             )}
             <Button
-              variant="outline"
+              variant="ghost"
+              size="sm"
               onClick={() => {
                 setShowRescheduleForm(false);
                 setShowCancelForm(true);

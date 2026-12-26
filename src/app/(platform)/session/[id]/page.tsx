@@ -79,7 +79,7 @@ export default async function SessionPage({
   });
 
   return (
-    <div className="max-w-lg">
+    <div>
       <Link
         href="/dashboard"
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -103,106 +103,117 @@ export default async function SessionPage({
         </div>
       </div>
 
-      <div className="mt-6 space-y-3 rounded-lg border border-border bg-card p-4">
-        <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Date</span>
-          <span>
-            <LocalTime value={start} options={{ weekday: "long", month: "long", day: "numeric", }} />
-          </span>
-        </div>
-        <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Time</span>
-          <span>
-            <LocalTime value={start} options={{ hour: "numeric", minute: "2-digit" }} />
-            {" – "}
-            <LocalTime value={end} options={{ hour: "numeric", minute: "2-digit" }} />
-          </span>
-        </div>
-        <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Status</span>
-          <Badge variant={sessionStatusVariant(session.status)} className="text-xs">
-            {session.status}
-          </Badge>
-        </div>
-      </div>
 
-      {/* The Meet link created on the host's Google Calendar event (RFC-0012 §5) */}
-      {/* Primary from 15 minutes before the start: it's the one thing to do then */}
-      {session.status === "confirmed" && session.videoUrl?.startsWith("https://") && end > now && (
-        <a
-          href={session.videoUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(buttonVariants({ variant: isTimeToJoin(start, end, now) ? "default" : "outline", className: "mt-4" }))}
-        >
-          <VideoCamera size={16} />
-          Join video call
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
-      )}
-
-      {/* Where the feedback email and bell prompt land (ADR-0018) */}
-      {feedback === "open" && (
-        <div className="mt-6">
-          <FeedbackPrompt session={session} partner={partner} saidHeld={myOutcome === true} />
-        </div>
-      )}
-      {feedback === "given" && (
-        <p className="mt-6 text-sm text-muted-foreground">
-          You rated this session {myRating} out of 5. Thanks for your feedback.
-        </p>
-      )}
-      {feedback === "not_held" && (
-        <p className="mt-6 text-sm text-muted-foreground">You told us this session didn&apos;t happen.</p>
-      )}
-      {session.status === "expired" && (
-        <p className="mt-6 text-sm text-muted-foreground">
-          {isMentor
-            ? "This request expired before you responded."
-            : (
-              <>
-                This request expired before {partner.name} responded.{" "}
-                <Link href="/explore" className="underline underline-offset-2 hover:text-foreground">
-                  Find another mentor
-                </Link>
-              </>
+      {/* Two columns from lg (#283): details and actions in a sticky side panel; on mobile they come first */}
+      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <aside className="lg:sticky lg:top-8 lg:col-start-2 lg:row-start-1 lg:self-start">
+          <div className="space-y-4 rounded-lg border border-border bg-card p-4">
+            <div className="space-y-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Date</span>
+                <span>
+                  <LocalTime value={start} options={{ weekday: "long", month: "long", day: "numeric", }} />
+                </span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Time</span>
+                <span>
+                  <LocalTime value={start} options={{ hour: "numeric", minute: "2-digit" }} />
+                  {" – "}
+                  <LocalTime value={end} options={{ hour: "numeric", minute: "2-digit" }} />
+                </span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Status</span>
+                <Badge variant={sessionStatusVariant(session.status)} className="text-xs">
+                  {session.status}
+                </Badge>
+              </div>
+            </div>
+            {/* The Meet link created on the host's Google Calendar event (RFC-0012 §5) */}
+            {/* Primary from 15 minutes before the start: it's the one thing to do then */}
+            {session.status === "confirmed" && session.videoUrl?.startsWith("https://") && end > now && (
+              <a
+                href={session.videoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(buttonVariants({ variant: isTimeToJoin(start, end, now) ? "default" : "outline", className: "w-full" }))}
+              >
+                <VideoCamera size={16} />
+                Join video call
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
             )}
-        </p>
-      )}
-      {feedback === "closed" && (
-        <p className="mt-6 text-sm text-muted-foreground">Feedback for this session has closed.</p>
-      )}
+            <SessionActions
+              sessionId={session.id}
+              status={session.status}
+              isMentor={isMentor}
+              mentorSlug={isMentor ? undefined : (await getProfileByUserId(session.mentorId))?.slug}
+              partnerName={partner.name}
+              cancelReason={session.cancelReason}
+              hasEnded={end <= now}
+              inGoogleCalendar={inGoogleCalendar}
+              canConnectCalendar={canConnectCalendar}
+            />
+          </div>
+        </aside>
 
-      <SessionActions
-        sessionId={session.id}
-        status={session.status}
-        isMentor={isMentor}
-        mentorSlug={isMentor ? undefined : (await getProfileByUserId(session.mentorId))?.slug}
-        partnerName={partner.name}
-        cancelReason={session.cancelReason}
-        hasEnded={end <= now}
-        inGoogleCalendar={inGoogleCalendar}
-        canConnectCalendar={canConnectCalendar}
-      />
+        <div className="min-w-0 space-y-8 lg:col-start-1 lg:row-start-1">
+          {/* Feedback prompt or the outcome line, when there is one */}
+          <div className="space-y-6 empty:hidden">
+            {/* Where the feedback email and bell prompt land (ADR-0018) */}
+            {feedback === "open" && (
+              <div>
+                <FeedbackPrompt session={session} partner={partner} saidHeld={myOutcome === true} />
+              </div>
+            )}
+            {feedback === "given" && (
+              <p className="text-sm text-muted-foreground">
+                You rated this session {myRating} out of 5. Thanks for your feedback.
+              </p>
+            )}
+            {feedback === "not_held" && (
+              <p className="text-sm text-muted-foreground">You told us this session didn&apos;t happen.</p>
+            )}
+            {session.status === "expired" && (
+              <p className="text-sm text-muted-foreground">
+                {isMentor
+                  ? "This request expired before you responded."
+                  : (
+                    <>
+                      This request expired before {partner.name} responded.{" "}
+                      <Link href="/explore" className="underline underline-offset-2 hover:text-foreground">
+                        Find another mentor
+                      </Link>
+                    </>
+                  )}
+              </p>
+            )}
+            {feedback === "closed" && (
+              <p className="text-sm text-muted-foreground">Feedback for this session has closed.</p>
+            )}
+          </div>
 
-      <div className="mt-8">
-        <SessionNotes sessionId={session.id} />
-      </div>
+          <div>
+            <SessionNotes sessionId={session.id} />
+          </div>
 
-      <PairHistory
-        sessionId={session.id}
-        partnerName={partner.name}
-        items={history.items}
-        total={history.total}
-        showingAll={showAllHistory}
-      />
+          <PairHistory
+            sessionId={session.id}
+            partnerName={partner.name}
+            items={history.items}
+            total={history.total}
+            showingAll={showAllHistory}
+          />
 
-      {/* Report and block (RFC-0018): history stays visible after a block */}
-      {!isDeletedUser(partner.id) && (
-        <div className="mt-8 border-t border-border pt-4">
-          <SafetyActions userId={partner.id} name={partner.name} sessionId={session.id} />
+          {/* Report and block (RFC-0018): history stays visible after a block */}
+          {!isDeletedUser(partner.id) && (
+            <div className="border-t border-border pt-4">
+              <SafetyActions userId={partner.id} name={partner.name} sessionId={session.id} />
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

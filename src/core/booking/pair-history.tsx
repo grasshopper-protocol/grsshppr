@@ -25,7 +25,7 @@ export function PairHistory({
   if (total === 0) return null;
 
   return (
-    <section aria-labelledby="pair-history" className="mt-8">
+    <section aria-labelledby="pair-history">
       <h2 id="pair-history" className="text-sm font-medium">
         Your sessions with {partnerName}
       </h2>
