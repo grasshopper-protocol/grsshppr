@@ -5,6 +5,7 @@ import { Compass, SquaresFour, CalendarDots } from "@phosphor-icons/react/dist/s
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { MobileNav } from "@/components/mobile-nav";
+import { NavLink } from "@/components/nav-link";
 import { NotificationBell } from "@/components/notification-bell";
 import { CalendarConnectedNotice } from "@/modules/calendar/connected-notice";
 import { PausedBanner } from "@/core/safety/paused-banner";
@@ -24,27 +25,18 @@ export default function PlatformLayout({
               <span className="text-base font-semibold tracking-tight text-foreground">Grsshppr</span>
             </Link>
             <div className="hidden items-center gap-1 sm:flex">
-              <Link
-                href="/explore"
-                className="inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-              >
+              <NavLink href="/explore" match={["/explore", "/mentor"]}>
                 <Compass size={16} />
                 Explore
-              </Link>
-              <Link
-                href="/dashboard"
-                className="inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-              >
+              </NavLink>
+              <NavLink href="/dashboard" match={["/dashboard"]}>
                 <SquaresFour size={16} />
                 Dashboard
-              </Link>
-              <Link
-                href="/sessions"
-                className="inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-              >
+              </NavLink>
+              <NavLink href="/sessions" match={["/sessions", "/session"]}>
                 <CalendarDots size={16} />
                 Sessions
-              </Link>
+              </NavLink>
             </div>
           </div>
           <div className="flex items-center gap-2">
