@@ -33,6 +33,7 @@ Set in the December 2026 roadmap review ([#228](https://github.com/grasshopper-p
 
 **2026-12-26. Unreleased; see the [CHANGELOG](../../CHANGELOG.md#unreleased).**
 
+- **Growth rings:** a visual language where every session held adds a ring, across the homepage, sign in, Explore, mentor profiles, dashboards, the session page and empty states ([#289](https://github.com/grasshopper-protocol/grsshppr/issues/289), #290–#295). The dashboard rings summary that would replace the Streak tile waits on #229 (#296, draft).
 - **Visual pass:** one status scale (#280), a card surface (#282), a two-column session page with one primary action (#284), and consistent headings plus a cleaner mentor booking panel (#286). Two mobile layout bugs and a dashboard cancel-without-asking bug fixed (#277, #279). Lint is now a hard gate ([ADR-0028](../../decisions/ADR-0028-lint-hard-gate.md)).
 
 **2026-12-18 → 2026-12-25. Unreleased; see the [CHANGELOG](../../CHANGELOG.md#unreleased).**
