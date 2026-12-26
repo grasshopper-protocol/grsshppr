@@ -550,7 +550,10 @@ function HeldRings({ count }: { count: number }) {
   return (
     <span className="flex items-center gap-2 text-xs text-muted-foreground">
       <RingGlyph count={count} size={24} />
-      {count} session{count !== 1 ? "s" : ""} held
+      {/* Phones show the rings only, so the name and "Book again" keep their room */}
+      <span className="sr-only sm:not-sr-only">
+        {count} session{count !== 1 ? "s" : ""} held
+      </span>
     </span>
   );
 }
