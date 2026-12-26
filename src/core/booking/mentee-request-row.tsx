@@ -74,7 +74,7 @@ export function MenteeRequestRow({
       </div>
       {/* On small screens status and actions drop to a second line, under the name */}
       <div className="flex flex-wrap items-center gap-1 pl-14 sm:pl-0">
-      <Badge variant="secondary" className="text-xs bg-yellow-500/10 text-yellow-600 dark:text-yellow-400">
+      <Badge variant="warning" className="text-xs">
         Awaiting confirmation
       </Badge>
       <div className="flex gap-1">

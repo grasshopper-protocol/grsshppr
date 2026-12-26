@@ -41,7 +41,7 @@ brand or status color — change a token, every component follows.
 | Component | Purpose | Variants / sizes | Key tokens | `cva` |
 |-----------|---------|------------------|------------|:----:|
 | [avatar](../../src/components/ui/avatar.tsx) | User image w/ initials fallback, badge, group | size: default · sm · lg | `bg-muted` `text-muted-foreground` `bg-primary` `ring-background` | — |
-| [badge](../../src/components/ui/badge.tsx) | Inline label / tag | default · secondary · destructive · outline · ghost · link | `bg-primary` `bg-secondary` `bg-destructive/10` `text-destructive` `focus-visible:ring-ring/50` | ✓ |
+| [badge](../../src/components/ui/badge.tsx) | Inline label / tag; status via `src/lib/status-badge.ts` | default · secondary · destructive · success · warning · info · outline · ghost · link | `bg-primary` `bg-secondary` `bg-destructive/10` `text-destructive` `bg-{success,warning,info}-subtle` `text-{success,warning,info}-text` `focus-visible:ring-ring/50` | ✓ |
 | [button](../../src/components/ui/button.tsx) | Primary interactive control | default · outline · secondary · ghost · destructive · link × 7 sizes (incl. icon) | `bg-primary` `text-primary-foreground` `hover:bg-primary/80` `focus-visible:ring-ring/50` `disabled:opacity-50` | ✓ |
 | [card](../../src/components/ui/card.tsx) | Grouped-content container | size: default · sm | `bg-card` `text-card-foreground` `ring-foreground/10` `text-muted-foreground` | — |
 | [dropdown-menu](../../src/components/ui/dropdown-menu.tsx) | Floating menu, submenus, checkbox/radio | item: default · destructive; `inset` | `bg-popover` `focus:bg-accent` `focus:text-accent-foreground` `text-destructive` | — |

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { Badge } from "@/components/ui/badge";
+import { historyLabelVariant } from "@/lib/status-badge";
 import type { PairHistoryItem } from "@/core/booking/queries";
 
 /**
@@ -37,7 +38,7 @@ export function PairHistory({
             >
               <div className="flex items-center justify-between gap-2">
                 <LocalTime value={s.startsAt} options={{ month: "short", day: "numeric", year: "numeric" }} />
-                <Badge variant="outline">{s.label}</Badge>
+                <Badge variant={historyLabelVariant(s.label)}>{s.label}</Badge>
               </div>
               {s.goals.length > 0 && (
                 <p className="mt-1 text-xs text-muted-foreground">Goals: {s.goals.join(", ")}</p>

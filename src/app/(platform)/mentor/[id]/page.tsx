@@ -138,7 +138,7 @@ export default async function MentorProfilePage({
       </Link>
 
       {activeSession && (
-        <div className="mt-4 flex items-center gap-3 rounded-lg border border-blue-500/30 bg-blue-500/5 px-4 py-3 text-sm">
+        <div className="mt-4 flex items-center gap-3 rounded-lg border border-info/30 bg-info-subtle px-4 py-3 text-sm">
           <span className="flex-1">
             You have a <strong>{activeSession.status}</strong> session on{" "}
             <strong>
