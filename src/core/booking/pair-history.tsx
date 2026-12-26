@@ -35,7 +35,7 @@ export function PairHistory({
           Your sessions with {partnerName}
         </h2>
         {held > 0 && (
-          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-muted-foreground">
             <RingGlyph count={held} size={22} />
             {held} held
           </span>
