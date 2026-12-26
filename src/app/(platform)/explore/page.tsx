@@ -41,7 +41,8 @@ export default async function ExplorePage({
             Explore mentors
           </h1>
           <p className="mt-1 text-muted-foreground">
-            {mentors.length} mentor{mentors.length !== 1 ? "s" : ""} found
+            {mentors.length} mentor{mentors.length !== 1 ? "s" : ""} found.
+            {mentors.length > 1 && " Active mentors first; the order changes daily."}
           </p>
         </div>
         <ExploreFilters />

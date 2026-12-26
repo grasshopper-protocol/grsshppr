@@ -46,6 +46,10 @@ is cut.
   ([ADR-0028](decisions/ADR-0028-lint-hard-gate.md), #275, closes #274).
 - The public footer shows contributors from GitHub: top avatars and the total,
   bots left out (#301).
+- Explore lists active mentors first, then quiet, paused and incomplete ones,
+  with a rotation inside each group that changes daily. Mentors with an
+  incomplete profile see on their dashboard that they're listed last and what's
+  missing ([ADR-0029](decisions/ADR-0029-explore-order.md), #31).
 
 ### Fixed (2026-12-26)
 - The header logo fits the header; dashboard goal and request rows stack on
