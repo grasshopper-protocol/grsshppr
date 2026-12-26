@@ -57,7 +57,8 @@ export function MenteeRequestRow({
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border p-3">
+    <div className="flex flex-col gap-2 rounded-lg border border-border p-3 sm:flex-row sm:items-center sm:gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
       <Link href={`/session/${session.id}`}>
         <Avatar className="h-11 w-11">
           <AvatarImage src={partner.image ?? undefined} alt={partner.name} />
@@ -70,6 +71,9 @@ export function MenteeRequestRow({
           {dateStr} at {timeStr}
         </p>
       </div>
+      </div>
+      {/* On small screens status and actions drop to a second line, under the name */}
+      <div className="flex flex-wrap items-center gap-1 pl-14 sm:pl-0">
       <Badge variant="secondary" className="text-xs bg-yellow-500/10 text-yellow-600 dark:text-yellow-400">
         Awaiting confirmation
       </Badge>
@@ -96,6 +100,7 @@ export function MenteeRequestRow({
           <X size={14} />
           Cancel
         </Button>
+      </div>
       </div>
     </div>
   );

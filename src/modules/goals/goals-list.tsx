@@ -154,7 +154,7 @@ export function GoalsList() {
                 </div>
               ) : (
                 /* Display mode */
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 sm:flex-nowrap">
                   <Badge
                     variant="secondary"
                     className={`gap-1 text-xs shrink-0 ${statusColor[goal.status]}`}
@@ -162,7 +162,8 @@ export function GoalsList() {
                     {statusIcon[goal.status]}
                     {goal.status}
                   </Badge>
-                  <div className="flex-1 min-w-0">
+                  {/* On small screens the text takes its own line under the badge and actions */}
+                  <div className="order-last min-w-0 basis-full sm:order-none sm:flex-1 sm:basis-auto">
                     <span
                       className={`text-sm ${goal.status === "completed" ? "line-through text-muted-foreground" : ""}`}
                     >
@@ -181,7 +182,7 @@ export function GoalsList() {
                       />
                     )}
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="ml-auto flex items-center gap-1 shrink-0">
                     {/* Status actions */}
                     {goal.status === "active" && (
                       <>
