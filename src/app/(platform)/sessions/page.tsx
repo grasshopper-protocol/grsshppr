@@ -6,16 +6,9 @@ import { getSessionsForUser } from "@/core/booking/queries";
 import { getProfileByUserId } from "@/core/profiles/queries";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { sessionStatusVariant } from "@/lib/status-badge";
 import type { Session } from "@/types";
 import { LocalTime } from "@/components/local-time";
-
-const statusColors: Record<string, string> = {
-  requested: "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400",
-  confirmed: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-  completed: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  cancelled: "bg-red-500/10 text-red-600 dark:text-red-400",
-  expired: "bg-muted text-muted-foreground",
-};
 
 export default async function SessionsPage() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -119,7 +112,7 @@ function SessionRow({
           {dateStr} at {timeStr} · {role === "mentor" ? "You're mentoring" : "You're learning"}
         </p>
       </div>
-      <Badge variant="secondary" className={`text-xs ${statusColors[s.status] ?? ""}`}>
+      <Badge variant={sessionStatusVariant(s.status)} className="text-xs">
         {s.status}
       </Badge>
       {s.status === "completed" && mentorSlug && (

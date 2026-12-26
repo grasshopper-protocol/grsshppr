@@ -90,7 +90,9 @@ export default async function ExplorePage({
                     ) : null}
                   </div>
                   {profile.available && (
-                    <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+                    <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-success" title="Available">
+                      <span className="sr-only">Available</span>
+                    </span>
                   )}
                 </div>
                 {profile.bio && (

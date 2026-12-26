@@ -6,6 +6,7 @@ import { PairHistory } from "@/core/booking/pair-history";
 import { getProfileByUserId } from "@/core/profiles/queries";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { sessionStatusVariant } from "@/lib/status-badge";
 import Link from "next/link";
 import { ArrowLeft, VideoCamera } from "@phosphor-icons/react/dist/ssr";
 import { buttonVariants } from "@/components/ui/button";
@@ -119,7 +120,7 @@ export default async function SessionPage({
         </div>
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Status</span>
-          <Badge variant="secondary" className="text-xs">
+          <Badge variant={sessionStatusVariant(session.status)} className="text-xs">
             {session.status}
           </Badge>
         </div>
