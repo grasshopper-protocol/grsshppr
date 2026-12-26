@@ -14,7 +14,7 @@ const { db, closeDb } = await import("../src/lib/db/index.ts");
 const { users, sessions, notifications, sessionFeedback, sessionOutcomes } = await import("../src/lib/db/schema.ts");
 const { sql, eq } = await import("drizzle-orm");
 const { expireRequests } = await import("../src/core/booking/request-expiry.ts");
-const { getPublicHeldSessionCount, updateSessionStatus } = await import("../src/core/booking/queries.ts");
+const { getPublicHeldSessionCount, getPublicHeldSessionCounts, updateSessionStatus } = await import("../src/core/booking/queries.ts");
 const { issueFeedbackPrompts } = await import("../src/core/booking/feedback-prompts.ts");
 const { getBaseline } = await import("../src/core/metrics/baseline.ts");
 const { getMentorStats, getMenteeStats } = await import("../src/core/dashboard/queries.ts");
@@ -254,6 +254,34 @@ describe("getPublicHeldSessionCount (#230)", () => {
     assert.equal(await getPublicHeldSessionCount("mentor"), 1);
     await db.insert(sessionOutcomes).values({ id: "o2", sessionId: "s1", userId: "mentee", held: false });
     assert.equal(await getPublicHeldSessionCount("mentor"), 1);
+  });
+});
+
+describe("getPublicHeldSessionCounts (#289)", () => {
+  it("gives each mentor the same number as their profile, in one query", async () => {
+    await db.insert(sessions).values([
+      sessionRow("a1", "mentor", "mentee", "completed", 30),
+      sessionRow("a2", "mentor", "mentee", "completed", 30),
+      sessionRow("a-no", "mentor", "mentee", "completed", 30),
+      sessionRow("b1", "other", "mentee", "completed", 30),
+      sessionRow("b-mentee-only", "other", "mentee", "completed", 30),
+    ]);
+    await db.insert(sessionOutcomes).values([
+      { id: "o1", sessionId: "a1", userId: "mentor", held: true },
+      { id: "o2", sessionId: "a2", userId: "mentor", held: true },
+      { id: "o3", sessionId: "a-no", userId: "mentor", held: false },
+      { id: "o4", sessionId: "b1", userId: "other", held: true },
+      { id: "o5", sessionId: "b-mentee-only", userId: "mentee", held: true },
+    ]);
+    const counts = await getPublicHeldSessionCounts(["mentor", "other", "mentee"]);
+    assert.equal(counts.get("mentor"), await getPublicHeldSessionCount("mentor"));
+    assert.equal(counts.get("mentor"), 2);
+    assert.equal(counts.get("other"), 1, "the mentee's own Yes never counts publicly");
+    assert.equal(counts.has("mentee"), false, "no held sessions: left out, read as 0");
+  });
+
+  it("asks nothing of the database for an empty list", async () => {
+    assert.equal((await getPublicHeldSessionCounts([])).size, 0);
   });
 });
 
