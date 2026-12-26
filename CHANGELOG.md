@@ -15,6 +15,20 @@ is cut.
 > and the calendar work from 2026-10-26 to 2026-12-17, are not yet recorded
 > here.
 
+### Changed (2026-12-26): growth rings (#289)
+- New visual language, "one ring per session held" (DESIGN.md → Growth rings):
+  - homepage with animated growth rings around the unchanged logo, a ring mark
+    on each promise, How it works steps that add a ring, and a seedline close (#291);
+  - sign in and sign up beside resting rings (#292);
+  - available mentors get a green avatar ring plus the word "Available",
+    replacing a colour-only dot; Explore cards show sessions held or "New
+    mentor"; the app nav marks the current page with `aria-current` (#293);
+  - one ring per session held with each mentor (dashboard) and partner
+    (session page), counted from the viewer's own answers only (#294);
+  - empty states show a seed and one next step (#295);
+  - foundations: ring geometry in `src/lib/growth-rings.ts` with tests,
+    growth tokens, reduced-motion handling (#290).
+
 ### Changed (2026-12-26)
 - Visual pass from the design audit, recorded in DESIGN.md:
   - one status scale: Badge gets `success`, `warning` and `info` variants on
