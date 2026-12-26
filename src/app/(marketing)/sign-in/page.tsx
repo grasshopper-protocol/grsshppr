@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { AuthShell } from "@/components/growth/auth-shell";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { safeCallbackPath } from "@/lib/safe-redirect";
@@ -60,7 +61,13 @@ export default function SignInPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center px-4">
+    <AuthShell
+      caption={
+        <>
+          Every session adds a ring. <span className="text-foreground">Yours keep growing here.</span>
+        </>
+      }
+    >
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Welcome back</CardTitle>
@@ -142,6 +149,6 @@ export default function SignInPage() {
           </p>
         </CardFooter>
       </Card>
-    </div>
+    </AuthShell>
   );
 }

@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { RingGlyph } from "@/components/growth/ring-glyph";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
@@ -14,7 +16,6 @@ import {
   LinkedinLogo,
   GithubLogo,
   Globe,
-  CalendarCheck,
   Clock,
   Trophy,
   SignIn,
@@ -138,7 +139,7 @@ export default async function MentorProfilePage({
       </Link>
 
       {activeSession && (
-        <div className="mt-4 flex items-center gap-3 rounded-lg border border-blue-500/30 bg-blue-500/5 px-4 py-3 text-sm">
+        <div className="mt-4 flex items-center gap-3 rounded-lg border border-info/30 bg-info-subtle px-4 py-3 text-sm">
           <span className="flex-1">
             You have a <strong>{activeSession.status}</strong> session on{" "}
             <strong>
@@ -161,7 +162,12 @@ export default async function MentorProfilePage({
         <div className="min-w-0">
           {/* Identity — hero treatment */}
           <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left gap-5">
-            <Avatar className="h-28 w-28 shrink-0 ring-4 ring-background shadow-lg sm:h-32 sm:w-32">
+            <Avatar
+              className={cn(
+                "h-28 w-28 shrink-0 sm:h-32 sm:w-32",
+                profile.available && "ring-[3px] ring-growth-ring-new ring-offset-4 ring-offset-background",
+              )}
+            >
               <AvatarImage src={user.image ?? undefined} alt={user.name} />
               <AvatarFallback className="text-3xl font-medium">{initials}</AvatarFallback>
             </Avatar>
@@ -227,7 +233,7 @@ export default async function MentorProfilePage({
           {/* Stats */}
           <div className="mt-8 flex gap-6">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <CalendarCheck size={16} />
+              <RingGlyph count={sessionsHeld} size={20} />
               <span>
                 {sessionsHeld} session
                 {sessionsHeld !== 1 ? "s" : ""} held
@@ -293,7 +299,7 @@ export default async function MentorProfilePage({
         {/* Right column — sticky booking sidebar */}
         <aside className="hidden lg:block">
           <div className="sticky top-8">
-            <div className="rounded-lg border p-5">
+            <div className="rounded-lg border bg-card p-5">
               <div className="mb-4 flex items-center gap-2">
                 <span
                   className={`h-2 w-2 rounded-full ${

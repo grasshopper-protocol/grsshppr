@@ -132,7 +132,7 @@ export function FeedbackPrompt({
 
   if (step === "not_held") {
     return (
-      <div className="rounded-lg border border-border p-4">
+      <div className="rounded-lg border border-border bg-card p-4">
         <p ref={thanksRef} tabIndex={-1} role="status" className="text-sm font-medium outline-none">
           Thanks for letting us know. We&apos;ve noted that this session didn&apos;t happen.
         </p>
@@ -154,7 +154,7 @@ export function FeedbackPrompt({
     // The partner is the mentor when the viewer is the mentee.
     const viewerIsMentee = partner.id === session.mentorId;
     return (
-      <div className="rounded-lg border border-border p-4">
+      <div className="rounded-lg border border-border bg-card p-4">
         <p id={askId} className="text-sm font-medium">
           Did your session with {partner.name} on {dateStr} happen?
         </p>
@@ -185,7 +185,7 @@ export function FeedbackPrompt({
 
   if (sent) {
     return (
-      <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
+      <div className="rounded-lg border border-success/30 bg-success-subtle p-4">
         <p ref={thanksRef} tabIndex={-1} role="status" className="text-sm font-medium outline-none">
           {sent === "already"
             ? `You've already rated your session with ${partner.name}. Thanks!`
@@ -205,7 +205,7 @@ export function FeedbackPrompt({
   }
 
   return (
-    <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
+    <div className="rounded-lg border border-success/30 bg-success-subtle p-4">
       <p id={questionId} ref={rateRef} tabIndex={-1} className="text-sm font-medium outline-none">
         How was your session with {partner.name} on {dateStr}?
       </p>

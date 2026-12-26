@@ -6,9 +6,8 @@
 # `AvailabilityWidget` / `availability` definitions. Blocking here catches that
 # class of error before it ever reaches CI or Vercel.
 #
-# Advisory: ESLint. Kept non-blocking to match CI (.github/workflows/ci.yml),
-# which runs lint with `continue-on-error` while the existing lint debt is
-# cleared. Promote to a hard gate here once `pnpm lint` is clean.
+# Hard gate: ESLint, matching CI (.github/workflows/ci.yml). Promoted once the
+# lint debt reached zero (ADR-0028).
 #
 # Skip in an emergency with: git commit --no-verify
 
@@ -19,9 +18,11 @@ if ! pnpm exec tsc --noEmit; then
 fi
 echo "✓ Typecheck passed"
 
-echo "▶ pre-commit: lint (advisory)…"
+echo "▶ pre-commit: lint (eslint)…"
 if ! pnpm lint; then
-  echo "⚠ Lint reported problems (advisory — not blocking the commit)."
+  echo "✗ Lint failed — commit blocked. Fix the problems above, or bypass with 'git commit --no-verify'." >&2
+  exit 1
 fi
+echo "✓ Lint passed"
 
 exit 0

@@ -63,9 +63,10 @@ When acting on this repository, an agent MUST:
 - **Verify green before pushing.** Run `pnpm verify` (typecheck + lint) before
   pushing a branch. A branch that fails `pnpm typecheck` must not be pushed —
   typecheck is exactly what `next build` (Vercel) enforces. The
-  `.githooks/pre-commit` hook runs it automatically as a hard gate; lint stays
-  advisory until the current lint debt is cleared. See
-  [ADR-0012](decisions/ADR-0012-change-safety-guardrails.md).
+  `.githooks/pre-commit` hook runs typecheck and lint automatically, both as
+  hard gates, and CI fails on either. See
+  [ADR-0012](decisions/ADR-0012-change-safety-guardrails.md) and
+  [ADR-0028](decisions/ADR-0028-lint-hard-gate.md).
 - **Resolve merge conflicts cleanly.** After resolving any conflict, re-run
   `pnpm verify` and scan the diff for accidentally duplicated blocks before
   committing. Never commit both sides of a hunk — a duplicated definition breaks

@@ -112,7 +112,7 @@ export default function SettingsPage() {
             {passkeys.map((pk) => (
               <div
                 key={pk.id}
-                className="flex items-center justify-between rounded-md border px-3 py-2"
+                className="flex items-center justify-between rounded-md border bg-card px-3 py-2"
               >
                 <div className="flex items-center gap-2">
                   <Key size={16} className="text-muted-foreground" />

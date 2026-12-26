@@ -10,10 +10,52 @@ is cut.
 
 ## [Unreleased]
 
-> Entries below cover 2026-10-25 and 2026-12-18 → 2026-12-25. Changes merged
+> Entries below cover 2026-10-25 and 2026-12-18 → 2026-12-26. Changes merged
 > between 0.1.0 and 2026-10-24 (for example #117, #134, ADR-0012, ADR-0013),
 > and the calendar work from 2026-10-26 to 2026-12-17, are not yet recorded
 > here.
+
+### Changed (2026-12-26): growth rings (#289)
+- New visual language, "one ring per session held" (DESIGN.md → Growth rings):
+  - homepage with animated growth rings around the unchanged logo, a ring mark
+    on each promise, How it works steps that add a ring, and a seedline close (#291);
+  - sign in and sign up beside resting rings (#292);
+  - available mentors get a green avatar ring plus the word "Available",
+    replacing a colour-only dot; Explore cards show sessions held or "New
+    mentor"; the app nav marks the current page with `aria-current` (#293);
+  - one ring per session held with each mentor (dashboard) and partner
+    (session page), counted from the viewer's own answers only (#294);
+  - empty states show a seed and one next step (#295);
+  - foundations: ring geometry in `src/lib/growth-rings.ts` with tests,
+    growth tokens, reduced-motion handling (#290).
+
+### Changed (2026-12-26)
+- Visual pass from the design audit, recorded in DESIGN.md:
+  - one status scale: Badge gets `success`, `warning` and `info` variants on
+    the status tokens, and every session, goal and history status uses them;
+    cancelled reads neutral, not red (#280, closes #46);
+  - content containers sit on a warm near-white card surface one step above
+    the page; DESIGN.md's neutral ramp now matches the peach tokens (#282,
+    closes #281);
+  - the session page uses two columns, with details and actions in a sticky
+    side panel and one primary action per state (#284, closes #283);
+  - two in-app heading levels; the mentee dashboard drops its "Mentors"
+    tile; the mentor booking panel gets a roomier slot grid and no
+    greyed-out button (#286, closes #285).
+- Lint is a hard gate in CI and the pre-commit hook
+  ([ADR-0028](decisions/ADR-0028-lint-hard-gate.md), #275, closes #274).
+- The public footer shows contributors from GitHub: top avatars and the total,
+  bots left out (#301).
+- Explore lists active mentors first, then quiet, paused and incomplete ones,
+  with a rotation inside each group that changes daily. Mentors with an
+  incomplete profile see on their dashboard that they're listed last and what's
+  missing ([ADR-0029](decisions/ADR-0029-explore-order.md), #31).
+
+### Fixed (2026-12-26)
+- The header logo fits the header; dashboard goal and request rows stack on
+  mobile instead of overflowing (#277, closes #276).
+- Reschedule and Cancel on the dashboard's request row ask before cancelling
+  (#279, closes #278).
 
 ### Added (2026-12-18 → 2026-12-25)
 - Report and block from a profile or a shared session, and an operator pause

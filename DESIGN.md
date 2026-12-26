@@ -19,7 +19,7 @@ Quiet confidence. Grasshopper looks like it was made by people who care deeply b
 
 ### Color
 
-- Neutral palette as foundation: near-black text, warm grays, off-white backgrounds
+- Neutral palette as foundation: near-black text, warm peach-tinted neutrals, a peach off-white page with near-white cards one step above it
 - One accent color — `grass` (the brand green ramp) — used sparingly for focus rings, accents, links, and active states ([ADR-0005](decisions/ADR-0005-brand-color-minimal-mapping.md))
 - Dark mode as first-class citizen, not an afterthought
 - Avoid pure black (#000) and pure white (#FFF) — use off-values for warmth
@@ -31,6 +31,9 @@ Quiet confidence. Grasshopper looks like it was made by people who care deeply b
 - Type scale (Tailwind): `text-xs` through `text-4xl` — 6 sizes max
 - Body: 16px (`text-base`), comfortable reading at 1.6 line-height
 - Headings: tight tracking (`tracking-tight`), 1.2 line-height
+- In-app headings, two levels only:
+  - **Page group** (e.g. "Your learning", Settings groups): `text-lg font-semibold tracking-tight`
+  - **Section** (e.g. "Goals", "Shared session notes"): `text-sm font-medium uppercase tracking-wider text-muted-foreground`
 
 ### Spacing
 
@@ -59,6 +62,9 @@ Quiet confidence. Grasshopper looks like it was made by people who care deeply b
 - Easing: ease-out for entrances, ease-in for exits
 - No bouncy/spring animations — movement should feel precise, not playful
 - Respect `prefers-reduced-motion`
+- One exception: growth rings may grow slowly (up to about 3 s in total) and
+  breathe on public pages. In the app they only move once. See
+  [Growth rings](#growth-rings).
 
 ## Information Architecture
 
@@ -110,6 +116,34 @@ Quiet confidence. Grasshopper looks like it was made by people who care deeply b
 - Placeholder: initials on neutral gradient (no generic silhouette icons)
 - No stock photography — prefer illustrations sparingly, or let content speak
 
+## Growth rings
+
+Grsshppr's one visual motif ([#289](https://github.com/grasshopper-protocol/grsshppr/issues/289)):
+**one ring per session, loud outside, quiet inside.**
+
+1. **Rings count held sessions.** One ring per held session (#230), the newest
+   outermost and green. Never a percentage or a score.
+2. **Marketing is loud, the app is quiet.** Large, animated rings on public
+   pages. In the app, 20–32 px glyphs that only move once, when a ring is added.
+3. **Available means a green ring** around the avatar, with the word
+   "Available" beside it, never colour alone.
+4. **Empty means a seed.** Empty states show the seedline and one next step.
+5. **Green is for growth only:** the newest ring, the active tab, held, goal
+   reached. Buttons stay near-black.
+6. **Same frame everywhere.** Settings, profile, availability and legal pages
+   take the shell and type only, no illustration.
+
+Rings are always `aria-hidden`; the number they stand for is in text beside
+them. A glyph draws at most 7 rings, however many sessions it stands for.
+
+| Piece | Where |
+|-------|-------|
+| Geometry (pure, tested) | `src/lib/growth-rings.ts` |
+| `RingGlyph` — one ring per held session | `src/components/growth/ring-glyph.tsx` |
+| `GrowthRings` — the public pages' hero rings | `src/components/growth/growth-rings.tsx` |
+| `Seedline` — empty states and the homepage close | `src/components/growth/seedline.tsx` |
+| `--growth-ring` / `--growth-ring-new` | light grass/100 · grass/600, dark grass/800 · grass/400 |
+
 ## Tone of UI Copy
 
 - Short, direct, lowercase-feeling (even if capitalized)
@@ -154,23 +188,26 @@ oklch values computed from HEX via sRGB → Oklab → oklch.
 
 ### 1b. Neutral ramp — `neutral/*`
 
-Subtly warm grays (very low chroma). Text, borders, surfaces — never brand
-expression.
+Warm, peach-tinted neutrals (low chroma, hue about 34° in the light steps
+moving to about 60–67° in the dark ones). Text, borders, surfaces — never brand
+expression. The oklch values are the source of truth (`globals.css`); the HEX
+column is derived from them.
 
 | Step | Token | HEX | oklch() |
 |------|-------|-----|---------|
 | white | `neutral/white` | `#FFFFFF` | `oklch(100% 0 0)` |
-| 50  | `neutral/50`  | `#F5F7F3` | `oklch(97.67% 0.0307 33.98)` |
-| 100 | `neutral/100` | `#E8ECE5` | `oklch(94.11% 0.0300 38.37)` |
-| 200 | `neutral/200` | `#D0D6CB` | `oklch(87.12% 0.0294 44.39)` |
-| 300 | `neutral/300` | `#ABB3A5` | `oklch(75.88% 0.0271 51.51)` |
-| 400 | `neutral/400` | `#828B7A` | `oklch(62.63% 0.0256 59.49)` |
-| 500 | `neutral/500` | `#62695B` | `oklch(51.20% 0.0216 59.91)` |
-| 600 | `neutral/600` | `#4B5145` | `oklch(42.70% 0.0185 61.50)` |
-| 700 | `neutral/700` | `#383D34` | `oklch(35.34% 0.0147 62.07)` |
-| 800 | `neutral/800` | `#242820` | `oklch(27.08% 0.0126 65.19)` |
-| 900 | `neutral/900` | `#151812` | `oklch(20.42% 0.0098 66.70)` |
-| 950 | `neutral/950` | `#0C0D0A` | `oklch(15.71% 0.0070 54.27)` |
+| card | `--card` (light) | `#FFFBF8` | `oklch(99.33% 0.0100 34)` |
+| 50  | `neutral/50`  | `#FFF1EA` | `oklch(97.67% 0.0307 33.98)` |
+| 100 | `neutral/100` | `#FFE5DD` | `oklch(94.11% 0.0300 38.37)` |
+| 200 | `neutral/200` | `#E6CFC5` | `oklch(87.12% 0.0294 44.39)` |
+| 300 | `neutral/300` | `#C0ACA1` | `oklch(75.88% 0.0271 51.51)` |
+| 400 | `neutral/400` | `#948579` | `oklch(62.63% 0.0256 59.49)` |
+| 500 | `neutral/500` | `#70645A` | `oklch(51.20% 0.0216 59.91)` |
+| 600 | `neutral/600` | `#574D45` | `oklch(42.70% 0.0185 61.50)` |
+| 700 | `neutral/700` | `#413A34` | `oklch(35.34% 0.0147 62.07)` |
+| 800 | `neutral/800` | `#2B2520` | `oklch(27.08% 0.0126 65.19)` |
+| 900 | `neutral/900` | `#1A1612` | `oklch(20.42% 0.0098 66.70)` |
+| 950 | `neutral/950` | `#0F0C0A` | `oklch(15.71% 0.0070 54.27)` |
 
 ### 1c. Utility colors — `utility/*`
 

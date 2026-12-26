@@ -40,7 +40,7 @@ export function PendingRequestRow({
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-yellow-500/30 bg-yellow-500/5 p-3">
+    <div className="flex items-center gap-3 rounded-lg border border-warning/30 bg-warning-subtle p-3">
       <Link href={`/session/${session.id}`}>
         <Avatar className="h-11 w-11">
           <AvatarImage src={partner.image ?? undefined} alt={partner.name} />

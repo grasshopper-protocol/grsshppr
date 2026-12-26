@@ -1,9 +1,11 @@
 import { auth } from "@/lib/auth";
+import { EmptyState } from "@/components/growth/empty-state";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { eq } from "drizzle-orm";
-import { getSessionsForUser, getSessionsNeedingFeedback, getMentorsForMentee, getLastSessionByMentor } from "@/core/booking/queries";
+import { getSessionsForUser, getSessionsNeedingFeedback, getMentorsForMentee, getLastSessionByMentor, getHeldCountsByMentor } from "@/core/booking/queries";
+import { RingGlyph } from "@/components/growth/ring-glyph";
 import { getProfileByUserId } from "@/core/profiles/queries";
 import { getMentorStats, getMenteeStats, getNextUpcomingSession, getWeekSessions, getRepeatMenteeRate } from "@/core/dashboard/queries";
 import { db } from "@/lib/db";
@@ -13,12 +15,13 @@ import { GoalsList } from "@/modules/goals/goals-list";
 import { PendingRequestRow } from "@/core/booking/pending-request-row";
 import { MenteeRequestRow } from "@/core/booking/mentee-request-row";
 import { FeedbackPrompt } from "@/core/booking/feedback-prompt";
-import { ProfileNudge } from "@/components/profile-nudge";
+import { MenteeProfileNudge, MentorProfileNudge } from "@/components/profile-nudge";
+import { missingProfileParts } from "@/lib/mentor-order";
 import { StatCard } from "@/core/dashboard/stat-card";
 import { NextSession, NextSessionEmpty } from "@/core/dashboard/next-session";
 import { sessionsInGoogleCalendar, shouldOfferCalendarConnect } from "@/modules/calendar/connection-queries";
 import { CalendarConnectNudge } from "@/modules/calendar/connect-nudge";
-import { CalendarDots, PencilSimple, ArrowRight, Fire } from "@phosphor-icons/react/dist/ssr";
+import { PencilSimple, ArrowRight, Fire } from "@phosphor-icons/react/dist/ssr";
 import { LocalTime } from "@/components/local-time";
 
 export default async function DashboardPage() {
@@ -61,7 +64,6 @@ export default async function DashboardPage() {
     <MenteeDashboard
       userId={session.user.id}
       profile={profile}
-      windows={windows}
       needsFeedback={needsFeedback}
       nextSession={nextSession}
       nextInGoogleCalendar={nextInGoogleCalendar}
@@ -87,7 +89,7 @@ async function MentorDashboard({
   nextInGoogleCalendar: boolean;
   offerCalendarConnect: boolean;
 }) {
-  const [stats, allSessions, weekSessions, repeatRate, menteeStats, myMentors, lastSessionMap] = await Promise.all([
+  const [stats, allSessions, weekSessions, repeatRate, menteeStats, myMentors, lastSessionMap, heldByMentor] = await Promise.all([
     getMentorStats(userId),
     getSessionsForUser(userId),
     getWeekSessions(userId),
@@ -95,6 +97,7 @@ async function MentorDashboard({
     getMenteeStats(userId),
     getMentorsForMentee(userId),
     getLastSessionByMentor(userId),
+    getHeldCountsByMentor(userId),
   ]);
 
   const pendingRequests = allSessions.filter((s) => s.session.status === "requested" && s.role === "mentor");
@@ -106,13 +109,7 @@ async function MentorDashboard({
       <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
       <p className="mt-1 text-muted-foreground">Your mentoring at a glance.</p>
 
-      <ProfileNudge
-        role={profile.role}
-        hasBio={!!profile.bio}
-        hasHeadline={!!profile.headline}
-        hasExpertise={!!profile.expertise?.length}
-        hasAvailability={windows.length > 0}
-      />
+      <MentorProfileNudge missing={missingProfileParts({ ...profile, hasAvailability: windows.length > 0 })} />
 
       {offerCalendarConnect && (
         <div className="mt-6">
@@ -189,7 +186,7 @@ async function MentorDashboard({
                 <Link
                   key={s.id}
                   href={`/session/${s.id}`}
-                  className="flex items-center gap-3 rounded-md border border-border px-3 py-2 text-sm transition-colors hover:border-foreground/20"
+                  className="flex items-center gap-3 rounded-md border border-border bg-card px-3 py-2 text-sm transition-colors hover:border-foreground/20"
                 >
                   <span className="w-8 font-medium">
                     <LocalTime value={start} options={{ weekday: "short" }} />
@@ -283,7 +280,7 @@ async function MentorDashboard({
                     .slice(0, 2)
                     .toUpperCase();
                   return (
-                    <div key={m.mentorId} className="flex items-center gap-3 rounded-lg border border-border p-3">
+                    <div key={m.mentorId} className="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
                       <Avatar className="h-9 w-9">
                         <AvatarImage src={m.image ?? undefined} alt={m.name} />
                         <AvatarFallback className="text-xs">{initials}</AvatarFallback>
@@ -294,6 +291,7 @@ async function MentorDashboard({
                           <p className="text-xs text-muted-foreground">Last session {lastSessionLabel}</p>
                         )}
                       </div>
+                      <HeldRings count={heldByMentor[m.mentorId] ?? 0} />
                       {m.slug && (
                         <Link
                           href={`/mentor/${m.slug}`}
@@ -317,7 +315,6 @@ async function MentorDashboard({
 async function MenteeDashboard({
   userId,
   profile,
-  windows,
   needsFeedback,
   nextSession,
   nextInGoogleCalendar,
@@ -325,17 +322,17 @@ async function MenteeDashboard({
 }: {
   userId: string;
   profile: { role: "mentor" | "mentee"; bio: string | null; headline: string | null; expertise: string[] | null };
-  windows: { dayOfWeek: number; startTime: string; endTime: string }[];
   needsFeedback: Awaited<ReturnType<typeof getSessionsNeedingFeedback>>;
   nextSession: Awaited<ReturnType<typeof getNextUpcomingSession>>;
   nextInGoogleCalendar: boolean;
   offerCalendarConnect: boolean;
 }) {
-  const [stats, allSessions, mentors, lastSessionMap] = await Promise.all([
+  const [stats, allSessions, mentors, lastSessionMap, heldByMentor] = await Promise.all([
     getMenteeStats(userId),
     getSessionsForUser(userId),
     getMentorsForMentee(userId),
     getLastSessionByMentor(userId),
+    getHeldCountsByMentor(userId),
   ]);
 
   const outboundRequests = allSessions.filter(
@@ -347,13 +344,7 @@ async function MenteeDashboard({
       <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
       <p className="mt-1 text-muted-foreground">Your growth journey.</p>
 
-      <ProfileNudge
-        role={profile.role}
-        hasBio={!!profile.bio}
-        hasHeadline={!!profile.headline}
-        hasExpertise={!!profile.expertise?.length}
-        hasAvailability={windows.length > 0}
-      />
+      <MenteeProfileNudge hasBio={!!profile.bio} />
 
       {offerCalendarConnect && (
         <div className="mt-6">
@@ -361,8 +352,8 @@ async function MenteeDashboard({
         </div>
       )}
 
-      {/* Stats */}
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* Stats: mentors are listed under "Your mentors", so no count tile (#285) */}
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatCard
           icon="goals"
           label="Goals"
@@ -376,7 +367,6 @@ async function MenteeDashboard({
           value={stats.weekStreak > 0 ? `${stats.weekStreak}w` : "—"}
           subtext={stats.weekStreak > 0 ? "consecutive weeks" : "book to start"}
         />
-        <StatCard icon="mentors" label="Mentors" value={stats.uniqueMentors} />
       </div>
 
       {/* Next Up */}
@@ -458,7 +448,7 @@ async function MenteeDashboard({
                 .slice(0, 2)
                 .toUpperCase();
               return (
-                <div key={m.mentorId} className="flex items-center gap-3 rounded-lg border border-border p-3">
+                <div key={m.mentorId} className="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
                   <Avatar className="h-9 w-9">
                     <AvatarImage src={m.image ?? undefined} alt={m.name} />
                     <AvatarFallback className="text-xs">{initials}</AvatarFallback>
@@ -471,6 +461,7 @@ async function MenteeDashboard({
                       </p>
                     )}
                   </div>
+                  <HeldRings count={heldByMentor[m.mentorId] ?? 0} />
                   {m.slug && (
                     <Link
                       href={`/mentor/${m.slug}`}
@@ -516,14 +507,12 @@ function AvailabilityWidget({
         </Link>
       </div>
       {byDay.length === 0 ? (
-        <div className="mt-3 rounded-lg border border-dashed border-border p-4 text-center">
-          <CalendarDots size={24} className="mx-auto text-muted-foreground" />
-          <p className="mt-2 text-sm text-muted-foreground">
-            No availability set.{" "}
-            <Link href="/settings/availability" className="text-foreground underline-offset-4 hover:underline">
-              Configure your schedule
-            </Link>
-          </p>
+        <div className="mt-3">
+          <EmptyState
+            title="No availability set"
+            body="Mentees can only book times you offer."
+            action={{ href: "/settings/availability", label: "Set your schedule" }}
+          />
         </div>
       ) : (
         <div className="mt-3 grid gap-1.5">
@@ -538,5 +527,19 @@ function AvailabilityWidget({
         </div>
       )}
     </section>
+  );
+}
+
+/** One ring per session held with this mentor (#289), with the number in text. */
+function HeldRings({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <span className="flex items-center gap-2 text-xs text-muted-foreground">
+      <RingGlyph count={count} size={24} />
+      {/* Phones show the rings only, so the name and "Book again" keep their room */}
+      <span className="sr-only sm:not-sr-only">
+        {count} session{count !== 1 ? "s" : ""} held
+      </span>
+    </span>
   );
 }

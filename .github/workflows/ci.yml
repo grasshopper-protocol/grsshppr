@@ -58,11 +58,9 @@ jobs:
           ADR_BASE: ${{ github.event.pull_request.base.sha }}
         run: pnpm adr:check
 
-      # Advisory until the existing lint debt is cleared, then promote to a hard
-      # gate (drop continue-on-error) and add "quality" to branch protection.
-      - name: Lint (advisory)
+      # Hard gate since the lint debt reached zero (ADR-0028).
+      - name: Lint
         run: pnpm lint
-        continue-on-error: true
 
   # Hard gate (RFC-0014): behaviour that only shows against a real database —
   # locks, transactions, constraints, cascades — runs against an ephemeral

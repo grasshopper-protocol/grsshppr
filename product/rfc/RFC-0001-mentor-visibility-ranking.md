@@ -1,6 +1,6 @@
 # RFC-0001: Mentor visibility & ranking system
 
-- **Status:** Discussion
+- **Status:** Superseded by [ADR-0029](../../decisions/ADR-0029-explore-order.md)
 - **Author:** natos
 - **Created:** 2026-06-25
 - **Discipline:** Product (with Engineering)
@@ -110,7 +110,10 @@ mentor-stated monthly capacity as a ranking + pre-commitment input.
 
 ## Outcome
 
-_Pending._ On acceptance: record an ADR capturing the ranking-model decisions
+_Superseded on 2026-12-26 by [ADR-0029](../../decisions/ADR-0029-explore-order.md)_, which
+orders Explore by simple groups with a daily rotation instead of a score, and
+does not use ratings. Phases 3–4 were not taken up; they would start from a new
+proposal. The original plan was, on acceptance: record an ADR capturing the ranking-model decisions
 (visibility-only gate, invisible rating, query-time scoring), then implement
 Phase 1 → Phase 2 as separate PRs linked to #31. Phases 3–4 get their own
 follow-up issues (Phase 3 needs a migration per ADR-0003).

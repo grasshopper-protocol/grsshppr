@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/growth/empty-state";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -6,16 +7,9 @@ import { getSessionsForUser } from "@/core/booking/queries";
 import { getProfileByUserId } from "@/core/profiles/queries";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { sessionStatusVariant } from "@/lib/status-badge";
 import type { Session } from "@/types";
 import { LocalTime } from "@/components/local-time";
-
-const statusColors: Record<string, string> = {
-  requested: "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400",
-  confirmed: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-  completed: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  cancelled: "bg-red-500/10 text-red-600 dark:text-red-400",
-  expired: "bg-muted text-muted-foreground",
-};
 
 export default async function SessionsPage() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -65,7 +59,13 @@ export default async function SessionsPage() {
           History
         </h2>
         {past.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">No past sessions yet.</p>
+          <div className="mt-3">
+            <EmptyState
+              title="No past sessions yet"
+              body="Sessions you've had will show here, with their notes."
+              action={upcoming.length === 0 ? { href: "/explore", label: "Find a mentor" } : undefined}
+            />
+          </div>
         ) : (
           <div className="mt-3 space-y-2">
             {past.map(({ session: s, partner, role, mentorSlug }) => (
@@ -104,7 +104,7 @@ function SessionRow({
   // covers the card), so Rebook can sit above it as a sibling link — no
   // nested <a>, and no event handler in this server component (#172).
   return (
-    <div className="relative flex items-center gap-3 rounded-lg border border-border p-3 transition-colors hover:border-foreground/20">
+    <div className="relative flex items-center gap-3 rounded-lg border border-border bg-card p-3 transition-colors hover:border-foreground/20">
       <Avatar className="h-11 w-11">
         <AvatarImage src={partner.image ?? undefined} alt={partner.name} />
         <AvatarFallback className="text-xs">{initials}</AvatarFallback>
@@ -119,7 +119,7 @@ function SessionRow({
           {dateStr} at {timeStr} · {role === "mentor" ? "You're mentoring" : "You're learning"}
         </p>
       </div>
-      <Badge variant="secondary" className={`text-xs ${statusColors[s.status] ?? ""}`}>
+      <Badge variant={sessionStatusVariant(s.status)} className="text-xs">
         {s.status}
       </Badge>
       {s.status === "completed" && mentorSlug && (

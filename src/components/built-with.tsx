@@ -74,9 +74,10 @@ export function BuiltWith() {
         <p className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
           Built with open tools
         </p>
-        <ul className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
+        {/* 8 tools: two even rows of four, four rows of two on phones */}
+        <ul className="grid w-full grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
           {tools.map((tool) => (
-            <li key={tool.name}>
+            <li key={tool.name} className="flex justify-center">
               <a
                 href={tool.href}
                 target="_blank"

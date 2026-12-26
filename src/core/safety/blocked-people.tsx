@@ -43,7 +43,7 @@ export function BlockedPeople() {
       {blocked && blocked.length > 0 && (
         <ul className="mt-3 space-y-2">
           {blocked.map((p) => (
-            <li key={p.userId} className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm">
+            <li key={p.userId} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm">
               <span>{p.name}</span>
               <Button size="sm" variant="outline" onClick={() => unblock(p)} aria-label={`Unblock ${p.name}`}>
                 Unblock

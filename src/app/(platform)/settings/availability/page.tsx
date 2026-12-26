@@ -118,7 +118,7 @@ export default function AvailabilityPage() {
             .filter((w) => w.dayOfWeek === dayIndex);
 
           return (
-            <div key={day} className="rounded-lg border border-border p-3">
+            <div key={day} className="rounded-lg border border-border bg-card p-3">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium">{day}</span>
                 <Button

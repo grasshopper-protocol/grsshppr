@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { mentorMomentum } from "@/lib/mentor-momentum";
 import { Badge } from "@/components/ui/badge";
+import { goalStatusVariant } from "@/lib/status-badge";
 import type { Mentor } from "@/types";
 import {
   Check,
@@ -30,12 +31,6 @@ const statusIcon: Record<string, React.ReactNode> = {
   active: <Play size={12} />,
   paused: <Pause size={12} />,
   completed: <Check size={12} />,
-};
-
-const statusColor: Record<string, string> = {
-  active: "bg-info-subtle text-info-text",
-  paused: "bg-warning-subtle text-warning-text",
-  completed: "bg-success-subtle text-success-text",
 };
 
 export function GoalsList() {
@@ -124,7 +119,7 @@ export function GoalsList() {
           {goals.map((goal) => (
             <div
               key={goal.id}
-              className="rounded-md border border-border px-3 py-2"
+              className="rounded-md border border-border bg-card px-3 py-2"
             >
               {editingId === goal.id ? (
                 /* Inline edit mode */
@@ -154,15 +149,16 @@ export function GoalsList() {
                 </div>
               ) : (
                 /* Display mode */
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 sm:flex-nowrap">
                   <Badge
-                    variant="secondary"
-                    className={`gap-1 text-xs shrink-0 ${statusColor[goal.status]}`}
+                    variant={goalStatusVariant(goal.status)}
+                    className="gap-1 text-xs shrink-0"
                   >
                     {statusIcon[goal.status]}
                     {goal.status}
                   </Badge>
-                  <div className="flex-1 min-w-0">
+                  {/* On small screens the text takes its own line under the badge and actions */}
+                  <div className="order-last min-w-0 basis-full sm:order-none sm:flex-1 sm:basis-auto">
                     <span
                       className={`text-sm ${goal.status === "completed" ? "line-through text-muted-foreground" : ""}`}
                     >
@@ -181,25 +177,25 @@ export function GoalsList() {
                       />
                     )}
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="ml-auto flex items-center gap-1 shrink-0">
                     {/* Status actions */}
                     {goal.status === "active" && (
                       <>
-                        <button onClick={() => patchGoal(goal.id, { status: "completed" })} className="text-muted-foreground hover:text-emerald-600" title="Mark complete">
+                        <button onClick={() => patchGoal(goal.id, { status: "completed" })} className="text-muted-foreground hover:text-success-text" title="Mark complete">
                           <Check size={14} />
                         </button>
-                        <button onClick={() => patchGoal(goal.id, { status: "paused" })} className="text-muted-foreground hover:text-yellow-600" title="Pause">
+                        <button onClick={() => patchGoal(goal.id, { status: "paused" })} className="text-muted-foreground hover:text-warning-text" title="Pause">
                           <Pause size={14} />
                         </button>
                       </>
                     )}
                     {goal.status === "paused" && (
-                      <button onClick={() => patchGoal(goal.id, { status: "active" })} className="text-muted-foreground hover:text-blue-600" title="Resume">
+                      <button onClick={() => patchGoal(goal.id, { status: "active" })} className="text-muted-foreground hover:text-info-text" title="Resume">
                         <Play size={14} />
                       </button>
                     )}
                     {goal.status === "completed" && (
-                      <button onClick={() => patchGoal(goal.id, { status: "active" })} className="text-muted-foreground hover:text-blue-600" title="Reopen">
+                      <button onClick={() => patchGoal(goal.id, { status: "active" })} className="text-muted-foreground hover:text-info-text" title="Reopen">
                         <Play size={14} />
                       </button>
                     )}
@@ -277,7 +273,7 @@ function MentorMomentum({
 
   return (
     <div className="mt-0.5 space-y-0.5">
-      <p className={`text-xs flex items-center gap-1 ${isStale ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>
+      <p className={`text-xs flex items-center gap-1 ${isStale ? "text-warning-text" : "text-muted-foreground"}`}>
         <UserCircle size={12} />
         {mentor?.name ?? "Mentor"}
         {daysAgo !== null && (
@@ -289,7 +285,7 @@ function MentorMomentum({
       {needsRebook && mentor?.slug && (
         <a
           href={`/mentor/${mentor.slug}`}
-          className="text-xs font-medium text-amber-600 dark:text-amber-400 hover:underline underline-offset-4 flex items-center gap-1"
+          className="text-xs font-medium text-warning-text hover:underline underline-offset-4 flex items-center gap-1"
         >
           <CalendarDots size={12} />
           Book a follow-up
