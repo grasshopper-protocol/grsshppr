@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/growth/empty-state";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -58,7 +59,13 @@ export default async function SessionsPage() {
           History
         </h2>
         {past.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">No past sessions yet.</p>
+          <div className="mt-3">
+            <EmptyState
+              title="No past sessions yet"
+              body="Sessions you've had will show here, with their notes."
+              action={upcoming.length === 0 ? { href: "/explore", label: "Find a mentor" } : undefined}
+            />
+          </div>
         ) : (
           <div className="mt-3 space-y-2">
             {past.map(({ session: s, partner, role, mentorSlug }) => (
